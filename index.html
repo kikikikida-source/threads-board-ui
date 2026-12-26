@@ -1,0 +1,2289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E0F12" media="(prefers-color-scheme: dark)">
+<title>스레드 · 블로그 발행 보드</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #F5F5F7;
+  --surface: #FFFFFF;
+  --surface-2: #F2F2F5;
+  --fill: #F2F2F5;
+  --text: #1D1D1F;
+  --secondary: #6E6E73;
+  --tertiary: #86868B;
+  --border: rgba(60, 60, 67, .10);
+  --separator: rgba(60, 60, 67, .14);
+  --accent: #0071E3;
+  --accent-hover: #0077ED;
+  --accent-soft: rgba(0, 113, 227, .11);
+  --accent-text: #0066CC;
+  --on-accent: #FFFFFF;
+  --key: #1D1D1F;
+  --on-key: #FFFFFF;
+  --green: #1D8A3E;
+  --green-bg: rgba(48, 209, 88, .16);
+  --amber: #B25000;
+  --amber-bg: rgba(255, 159, 10, .18);
+  --red: #D70015;
+  --red-bg: rgba(255, 69, 58, .14);
+  --blue: #0066CC;
+  --blue-bg: rgba(0, 113, 227, .13);
+  --shadow: 0 18px 50px rgba(0, 0, 0, .18);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0E0F12;
+    --surface: #1C1C1E;
+    --surface-2: #2C2C2E;
+    --fill: #2C2C2E;
+    --text: #F5F5F7;
+    --secondary: #A1A1A6;
+    --tertiary: #8E8E93;
+    --border: rgba(255, 255, 255, .10);
+    --separator: rgba(255, 255, 255, .14);
+    --accent: #0A84FF;
+    --accent-hover: #409CFF;
+    --accent-soft: rgba(10, 132, 255, .18);
+    --accent-text: #64A8FF;
+    --on-accent: #FFFFFF;
+    --key: #F5F5F7;
+    --on-key: #1D1D1F;
+    --green: #4ADE80;
+    --green-bg: rgba(48, 209, 88, .16);
+    --amber: #FBBF24;
+    --amber-bg: rgba(255, 159, 10, .18);
+    --red: #FF6961;
+    --red-bg: rgba(255, 69, 58, .18);
+    --blue: #64A8FF;
+    --blue-bg: rgba(10, 132, 255, .20);
+    --shadow: 0 22px 60px rgba(0, 0, 0, .55);
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, .22);
+  }
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  transition: background .2s ease;
+}
+body.sheet-open { overflow: hidden; }
+button, input, textarea, select { font-family: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px 16px 0;
+}
+.topbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.sub {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--secondary);
+  line-height: 1.4;
+}
+.channel-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--secondary);
+  white-space: nowrap;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tertiary);
+  flex-shrink: 0;
+}
+.dot.on { background: var(--green); box-shadow: 0 0 0 3px var(--green-bg); }
+.dot.off { background: var(--tertiary); }
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 14px 14px 12px;
+  box-shadow: var(--card-shadow);
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--secondary);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat-val {
+  margin-top: 5px;
+  font-size: 27px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.stat-unit {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--secondary);
+  margin-left: 2px;
+}
+
+.nav-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 4px;
+  border-radius: 16px;
+  margin-bottom: 16px;
+  box-shadow: var(--card-shadow);
+}
+.nav-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 650;
+  min-height: 42px;
+  padding: 0 4px;
+  border-radius: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 120ms ease-out, background 140ms ease-out, color 140ms ease-out;
+}
+.nav-tab:active { transform: scale(.97); }
+.nav-tab.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+
+.hidden { display: none !important; }
+
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+  margin-bottom: 10px;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 120ms ease-out, background 140ms ease-out, color 140ms ease-out;
+}
+.chip:active { transform: scale(.96); }
+.chip.active {
+  background: var(--key);
+  color: var(--on-key);
+  border-color: transparent;
+}
+.chip-count {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: .65;
+}
+
+.quick-sync {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 9px 10px 9px 14px;
+  margin-bottom: 12px;
+  box-shadow: var(--card-shadow);
+}
+.quick-sync-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--secondary);
+  min-width: 0;
+}
+.quick-sync-info span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.post-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .post-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.post-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 14px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
+  box-shadow: var(--card-shadow);
+  transition: transform 140ms ease-out, border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+.post-card:hover {
+  border-color: var(--separator);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .07);
+}
+@media (prefers-color-scheme: dark) {
+  .post-card:hover { box-shadow: 0 10px 26px rgba(0, 0, 0, .35); }
+}
+.post-card:active { transform: scale(.985); }
+.thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 15px;
+  object-fit: cover;
+  background: var(--surface-2);
+  flex-shrink: 0;
+  display: block;
+}
+.thumb-sm {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+}
+.thumb-ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--secondary);
+  font-size: 20px;
+  font-weight: 700;
+  background: var(--surface-2);
+}
+.thumb-sm.thumb-ph { font-size: 16px; }
+.post-body { flex: 1; min-width: 0; }
+.post-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -0.015em;
+  margin: 0 0 5px;
+}
+.post-meta {
+  font-size: 12px;
+  color: var(--secondary);
+  line-height: 1.4;
+  margin-bottom: 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 650;
+  padding: 4px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.badge::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .85;
+  flex-shrink: 0;
+}
+.b-draft { background: var(--surface-2); color: var(--secondary); }
+.b-pending { background: var(--amber-bg); color: var(--amber); }
+.b-sched { background: var(--blue-bg); color: var(--blue); }
+.b-done { background: var(--green-bg); color: var(--green); }
+.b-fail { background: var(--red-bg); color: var(--red); }
+.b-time { background: transparent; color: var(--secondary); padding-left: 2px; }
+.b-time::before { display: none; }
+
+.empty {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  border: 1px dashed var(--separator);
+  border-radius: 22px;
+  padding: 36px 18px;
+  text-align: center;
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+.section-head { margin-bottom: 12px; }
+.section-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.section-desc {
+  margin: 5px 0 0;
+  font-size: 13px;
+  color: var(--secondary);
+  line-height: 1.45;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 18px;
+  margin-bottom: 12px;
+  box-shadow: var(--card-shadow);
+}
+.card-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.conn-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--secondary);
+  white-space: nowrap;
+}
+
+.field { margin-bottom: 14px; }
+.field:last-child { margin-bottom: 0; }
+.field label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--secondary);
+  margin-bottom: 6px;
+}
+.label-hint {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--tertiary);
+}
+.field-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--tertiary);
+  line-height: 1.45;
+}
+input[type="text"], input[type="url"], input[type="password"], input[type="datetime-local"], textarea {
+  width: 100%;
+  background: var(--fill);
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 15px;
+  line-height: 1.45;
+  transition: border-color 140ms ease, background 140ms ease;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input::placeholder, textarea::placeholder { color: var(--tertiary); opacity: .8; }
+input:focus, textarea:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  outline: none;
+}
+input:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+textarea.tall { min-height: 170px; }
+
+.char-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tertiary);
+  white-space: nowrap;
+}
+.char-count.over { color: var(--red); }
+
+.seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  background: var(--surface-2);
+  border-radius: 13px;
+  padding: 3px;
+}
+.seg button, .status-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 650;
+  min-height: 38px;
+  padding: 0 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, transform 120ms ease-out, box-shadow 140ms ease;
+}
+.seg button:active, .status-btn:active { transform: scale(.97); }
+.seg button.active, .status-btn.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .12);
+}
+@media (prefers-color-scheme: dark) {
+  .seg button.active, .status-btn.active {
+    background: #48484A;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+  }
+}
+.status-grid {
+  display: grid;
+  gap: 3px;
+  background: var(--surface-2);
+  border-radius: 13px;
+  padding: 3px;
+  margin-bottom: 12px;
+}
+.status-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.status-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.status-btn { font-size: 12px; padding: 0 4px; white-space: nowrap; }
+.status-grid.compact .status-btn { min-height: 34px; }
+.status-btn:disabled {
+  opacity: .38;
+  cursor: not-allowed;
+}
+
+.btn {
+  appearance: none;
+  border: 0;
+  border-radius: 14px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  transition: transform 120ms ease-out, opacity 140ms ease, background 140ms ease;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.btn:active { transform: scale(.975); }
+.btn:disabled { opacity: .42; cursor: not-allowed; transform: none; }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-secondary { background: var(--surface-2); color: var(--text); }
+.btn-secondary:hover:not(:disabled) { background: var(--separator); }
+.btn-danger { background: var(--red); color: #FFFFFF; }
+.btn-danger-ghost { background: transparent; color: var(--red); }
+.btn-danger-ghost:hover { background: var(--red-bg); }
+.btn-block { width: 100%; }
+.btn-lg { min-height: 50px; font-size: 15px; border-radius: 16px; }
+.btn-sm { min-height: 38px; font-size: 12.5px; padding: 0 12px; border-radius: 12px; }
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn-row > .btn { flex: 1 1 120px; }
+@media (max-width: 420px) {
+  .btn-row > .btn { flex: 1 1 100%; }
+}
+
+.info-box {
+  background: var(--surface-2);
+  border-radius: 15px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--secondary);
+  line-height: 1.5;
+}
+.info-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+.info-row + .info-row { border-top: 1px solid var(--border); }
+.info-row > span { flex-shrink: 0; }
+.info-row > strong {
+  color: var(--text);
+  font-weight: 600;
+  text-align: right;
+  word-break: break-all;
+}
+.info-row code, code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 2px 5px;
+  color: var(--text);
+  word-break: break-all;
+}
+.channel-info { margin-bottom: 16px; }
+
+.sync-panel {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--separator);
+}
+.sync-counts {
+  font-size: 12.5px;
+  color: var(--secondary);
+  margin-bottom: 10px;
+  line-height: 1.45;
+}
+.sync-meta {
+  font-size: 12px;
+  color: var(--tertiary);
+  margin-top: 8px;
+  line-height: 1.4;
+}
+.backup-row { margin-top: 16px; }
+.notice {
+  margin-top: 16px;
+  background: var(--amber-bg);
+  color: var(--amber);
+  border-radius: 15px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.notice strong { display: block; margin-bottom: 3px; }
+@media (prefers-color-scheme: dark) {
+  .notice { color: var(--amber); }
+}
+.notice code {
+  background: rgba(0, 0, 0, .12);
+  color: inherit;
+}
+.steps {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  font-size: 13px;
+  color: var(--secondary);
+  line-height: 1.7;
+}
+.steps li { margin-bottom: 4px; }
+.steps strong { color: var(--text); }
+
+/* Blog tab */
+.blog-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .blog-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.blog-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 15px;
+  box-shadow: var(--card-shadow);
+}
+.blog-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.blog-card-title-wrap {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-width: 0;
+  flex: 1;
+}
+.blog-card-title-wrap .post-meta { margin-bottom: 0; }
+.blog-excerpt {
+  margin: 4px 0 12px;
+  font-size: 12.5px;
+  color: var(--secondary);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.copy-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.copy-grid .btn { width: 100%; }
+
+/* Detail sheet */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, .42);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+@media (min-width: 720px) {
+  .sheet-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+}
+.sheet {
+  background: var(--surface);
+  width: 100%;
+  max-width: 680px;
+  max-height: 92vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 26px 26px 0 0;
+  padding: 10px 18px calc(22px + env(safe-area-inset-bottom));
+  box-shadow: var(--shadow);
+  animation: sheetUp .22s cubic-bezier(.2, .8, .2, 1);
+}
+@media (min-width: 720px) {
+  .sheet {
+    border-radius: 28px;
+    padding: 10px 24px 24px;
+    max-height: 88vh;
+    animation: sheetIn .18s ease-out;
+  }
+}
+@keyframes sheetUp {
+  from { transform: translateY(24px); opacity: .6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes sheetIn {
+  from { transform: scale(.97); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.sheet-grabber {
+  width: 38px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--separator);
+  margin: 0 auto 10px;
+}
+@media (min-width: 720px) {
+  .sheet-grabber { display: none; }
+  .sheet { padding-top: 20px; }
+}
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sheet-head-text { min-width: 0; flex: 1; }
+.sheet-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.sheet-meta {
+  margin-top: 5px;
+  font-size: 12.5px;
+  color: var(--secondary);
+  line-height: 1.4;
+}
+.icon-btn {
+  appearance: none;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--secondary);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.icon-btn:active { transform: scale(.94); }
+.sheet-link-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  text-decoration: none;
+  padding: 7px 11px;
+  border-radius: 999px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.link-empty { font-size: 12px; color: var(--tertiary); }
+.mini-copy {
+  appearance: none;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 650;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mini-copy:active { transform: scale(.95); }
+.sheet-seg { margin: 14px 0; }
+.lock-note {
+  background: var(--blue-bg);
+  color: var(--blue);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.error-box {
+  background: var(--red-bg);
+  color: var(--red);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+  word-break: break-word;
+}
+.buffer-info { margin-bottom: 14px; }
+
+.preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 0 6px;
+}
+.preview-label {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--secondary);
+}
+.preview-box {
+  background: var(--surface-2);
+  border-radius: 15px;
+  padding: 13px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  max-height: 280px;
+  overflow-y: auto;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.preview-title { font-weight: 700; font-size: 15px; }
+.preview-body { max-height: 320px; }
+.preview-tags { color: var(--accent-text); font-size: 13px; }
+.blog-block { margin-bottom: 10px; }
+.blog-block .preview-head { margin-top: 10px; }
+#paneBlog .btn-block { margin-top: 12px; }
+
+.sheet-danger {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--separator);
+}
+.confirm-bar {
+  margin-top: 10px;
+  background: var(--red-bg);
+  border-radius: 16px;
+  padding: 13px 14px;
+}
+.confirm-bar p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 18px);
+  background: var(--key);
+  color: var(--on-key);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 11px 16px;
+  border-radius: 999px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease;
+  z-index: 100;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  line-height: 1.4;
+}
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.footer-note {
+  text-align: center;
+  font-size: 12px;
+  color: var(--tertiary);
+  margin: 28px 0 4px;
+  line-height: 1.5;
+}
+
+@media (max-width: 380px) {
+  h1 { font-size: 24px; }
+  .stat-val { font-size: 23px; }
+  .nav-tab { font-size: 12px; }
+  .status-btn { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    transition-duration: .001ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>발행 보드</h1>
+      <p class="sub">Threads Buffer 자동 예약 · 네이버 블로그 1클릭 반자동 · 피클 사용 0</p>
+    </div>
+    <div class="channel-pill" title="Buffer 연결 Threads 채널">
+      <span class="dot on"></span>
+      <span>@cookieciderbite</span>
+    </div>
+  </header>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">전체 글</div>
+      <div class="stat-val" id="statTotal">0<span class="stat-unit">건</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Buffer 예약·완료</div>
+      <div class="stat-val" id="statThreads">0<span class="stat-unit">건</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">블로그 완료</div>
+      <div class="stat-val" id="statBlog">0<span class="stat-unit">건</span></div>
+    </div>
+  </div>
+
+  <nav class="nav-tabs" role="tablist" aria-label="주요 화면">
+    <button type="button" class="nav-tab active" data-tab="board" role="tab" aria-selected="true">발행 보드</button>
+    <button type="button" class="nav-tab" data-tab="new" role="tab" aria-selected="false">새 글 작성</button>
+    <button type="button" class="nav-tab" data-tab="blog" role="tab" aria-selected="false">블로그</button>
+    <button type="button" class="nav-tab" data-tab="setup" role="tab" aria-selected="false">연동 설정</button>
+  </nav>
+
+  <section id="tab-board" role="tabpanel">
+    <div class="chips" id="filterChips"></div>
+    <div class="quick-sync hidden" id="quickSyncBar">
+      <div class="quick-sync-info">
+        <span class="dot on"></span>
+        <span id="quickSyncText">GitHub 연결됨</span>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="btnQuickSync">queue.json 저장</button>
+    </div>
+    <div class="post-list" id="postList"></div>
+  </section>
+
+  <section id="tab-new" class="hidden" role="tabpanel">
+    <div class="card">
+      <div class="section-head">
+        <h2 class="section-title">새 글 작성</h2>
+        <p class="section-desc">스레드 본문(최대 500자)과 네이버 블로그 초안을 한 번에 저장해요.</p>
+      </div>
+      <div class="field">
+        <label for="fTitle">관리용 제목</label>
+        <input id="fTitle" type="text" placeholder="예: 겨울철 가습기 추천 3종 비교">
+      </div>
+      <div class="field">
+        <label for="fLink">제휴·원본 링크 <span class="label-hint">선택</span></label>
+        <input id="fLink" type="url" placeholder="https://naver.me/... 또는 https://toss.shopping/...">
+      </div>
+      <div class="field">
+        <label for="fSched">예약 시각 (KST) <span class="label-hint">선택</span></label>
+        <input id="fSched" type="datetime-local">
+      </div>
+      <div class="field">
+        <label for="fThreads">스레드 본문 <span class="char-count" id="fThreadsCount">0 / 500자</span></label>
+        <textarea id="fThreads" placeholder="스레드에 올릴 500자 이내 초안을 적어 주세요."></textarea>
+      </div>
+      <div class="field">
+        <label>저장 상태</label>
+        <div class="seg" id="newStatusRow">
+          <button type="button" class="active" data-val="draft">초안으로 저장</button>
+          <button type="button" data-val="pending">예약대기 (Buffer 전송)</button>
+        </div>
+        <p class="field-hint">예약 시각을 입력하면 예약대기로 자동 전환돼요. 예약대기 글만 queue.json 저장 시 Buffer로 넘어갑니다.</p>
+      </div>
+      <div class="field">
+        <label for="fBlogTitle">네이버 블로그 제목</label>
+        <input id="fBlogTitle" type="text" placeholder="블로그에 복사할 제목">
+      </div>
+      <div class="field">
+        <label for="fBlogBody">네이버 블로그 본문</label>
+        <textarea id="fBlogBody" class="tall" placeholder="블로그에 붙여 넣을 본문 (대가성 문구 포함 권장)"></textarea>
+      </div>
+      <div class="field">
+        <label for="fTags">해시태그</label>
+        <input id="fTags" type="text" placeholder="#가습기 #겨울필수템 #리뷰">
+      </div>
+      <button type="button" class="btn btn-primary btn-block btn-lg" id="btnSaveNew">보드에 저장</button>
+    </div>
+  </section>
+
+  <section id="tab-blog" class="hidden" role="tabpanel">
+    <div class="section-head">
+      <h2 class="section-title">네이버 블로그 반자동</h2>
+      <p class="section-desc">제목·본문·해시태그를 원클릭으로 복사해 네이버 블로그에 붙여넣으세요. 대가성 문구가 본문에 포함되어 있어요.</p>
+    </div>
+    <div class="blog-list" id="blogList"></div>
+  </section>
+
+  <section id="tab-setup" class="hidden" role="tabpanel">
+    <div class="card">
+      <div class="card-head-row">
+        <div>
+          <h2 class="section-title">GitHub + Buffer 독립 자동 연동</h2>
+          <p class="section-desc">피클 없이 내 브라우저와 GitHub 저장소만으로 예약 발행을 관리합니다.</p>
+        </div>
+        <span class="conn-badge" id="ghConnBadge"><span class="dot off"></span><span id="ghConnText">미연결</span></span>
+      </div>
+
+      <div class="info-box channel-info">
+        <div class="info-row"><span>Buffer 채널</span><strong>@cookieciderbite · Threads</strong></div>
+        <div class="info-row"><span>Channel ID</span><code>6b2f87d301be4a856c0512c4</code></div>
+        <div class="info-row"><span>자동화 흐름</span><strong>보드 저장 → queue.json 커밋 → GitHub Actions → Buffer 예약</strong></div>
+      </div>
+
+      <div class="field">
+        <label for="ghRepo">GitHub 저장소 <span class="label-hint">owner/repo</span></label>
+        <input id="ghRepo" type="text" autocomplete="off" spellcheck="false" placeholder="kikikikida-source/threads-auto-publisher">
+      </div>
+      <div class="field">
+        <label for="ghPat">GitHub Fine-Grained PAT <span class="label-hint">이 브라우저에만 저장</span></label>
+        <input id="ghPat" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
+        <p class="field-hint">Fine-grained token → Repository access: <strong>threads-auto-publisher</strong> → Repository permissions: <strong>Contents: Read and write</strong>. 토큰은 이 브라우저의 localStorage에만 저장되며 GitHub 외 어디로도 전송되지 않습니다.</p>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btnSaveGh">연결 저장</button>
+        <button type="button" class="btn btn-secondary" id="btnClearGh">연결 해제</button>
+      </div>
+
+      <div class="sync-panel">
+        <div class="sync-counts" id="syncCounts"></div>
+        <button type="button" class="btn btn-primary btn-block btn-lg" id="btnSyncGithub">queue.json 저장 &amp; Buffer 자동 예약 반영</button>
+        <p class="field-hint" id="syncHint"></p>
+        <div class="sync-meta" id="syncMeta"></div>
+      </div>
+
+      <div class="btn-row backup-row">
+        <button type="button" class="btn btn-secondary" id="btnPullGithub">GitHub에서 불러오기</button>
+        <button type="button" class="btn btn-secondary" id="btnExportJson">JSON 내보내기</button>
+        <button type="button" class="btn btn-secondary" id="btnImportJson">JSON 가져오기</button>
+        <input id="importFile" type="file" accept="application/json,.json" class="hidden">
+      </div>
+
+      <div class="notice">
+        <strong>처음 1회 GitHub 설정</strong>
+        저장소 Settings → Secrets and variables → Actions에 <code>BUFFER_API_KEY</code>를 등록하고, <code>.github/workflows/publish.yml</code>의 <code>env:</code>에 <code>BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}</code> 한 줄을 추가해야 Actions가 Buffer에 예약을 반영합니다. (자세한 방법은 README.md)
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">사용 방법</h2>
+      <ol class="steps">
+        <li><strong>새 글 작성</strong>에서 스레드 본문(500자 이내)과 블로그 초안을 저장합니다.</li>
+        <li>보드에서 상태를 <strong>예약대기</strong>로 두고 <strong>queue.json 저장 &amp; Buffer 자동 예약 반영</strong>을 누릅니다.</li>
+        <li>10분 안에 GitHub Actions가 대기 글을 Buffer에 예약합니다. Buffer가 예약 시각에 Threads에 자동 발행합니다.</li>
+        <li>네이버 블로그는 <strong>블로그</strong> 탭에서 <strong>전체 복사</strong> 후 붙여넣고 상태를 <strong>완료</strong>로 바꿉니다.</li>
+      </ol>
+    </div>
+  </section>
+
+  <p class="footer-note">피클 없는 독립 발행 보드 · 모든 데이터는 이 브라우저에만 저장됩니다</p>
+</div>
+
+<div class="sheet-backdrop hidden" id="sheetBackdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-grabber"></div>
+    <div class="sheet-head">
+      <div class="sheet-head-text">
+        <h2 class="sheet-title" id="sheetTitle">제목</h2>
+        <div class="sheet-meta" id="sheetMeta"></div>
+      </div>
+      <button type="button" class="icon-btn" id="sheetClose" aria-label="닫기">×</button>
+    </div>
+    <div class="sheet-link-row hidden" id="sheetLinkRow"></div>
+
+    <div class="seg sheet-seg" role="tablist">
+      <button type="button" id="segThreads" class="active" role="tab" aria-selected="true">스레드 · Buffer 자동</button>
+      <button type="button" id="segBlog" role="tab" aria-selected="false">네이버 블로그 · 1클릭 복사</button>
+    </div>
+
+    <div id="paneThreads">
+      <div class="status-grid status-grid-4" id="threadsStatusRow">
+        <button type="button" class="status-btn" data-val="draft">초안</button>
+        <button type="button" class="status-btn" data-val="pending">예약대기</button>
+        <button type="button" class="status-btn" data-val="scheduled">Buffer 예약됨</button>
+        <button type="button" class="status-btn" data-val="published">완료</button>
+      </div>
+      <div class="lock-note hidden" id="lockNote"></div>
+      <div class="error-box hidden" id="sheetError"></div>
+      <div class="buffer-info info-box hidden" id="bufferInfo"></div>
+
+      <div class="field">
+        <label for="editSched">예약 시각 (KST)</label>
+        <input id="editSched" type="datetime-local">
+        <p class="field-hint">예약대기 상태에서 queue.json을 저장하면 이 시각에 Buffer가 자동 발행합니다.</p>
+      </div>
+
+      <div class="preview-head">
+        <span class="preview-label">스레드 본문</span>
+        <span class="char-count" id="sheetThreadsCount">0 / 500자</span>
+      </div>
+      <div class="preview-box" id="sheetThreadsText"></div>
+      <div class="btn-row" style="margin-top:10px">
+        <button type="button" class="btn btn-secondary" id="btnCopyThreads">스레드 본문 복사</button>
+        <a class="btn btn-secondary" href="https://publish.buffer.com/" target="_blank" rel="noopener noreferrer">Buffer 열기 ↗</a>
+      </div>
+    </div>
+
+    <div id="paneBlog" class="hidden">
+      <div class="status-grid status-grid-3" id="blogStatusRow">
+        <button type="button" class="status-btn" data-val="wait">대기</button>
+        <button type="button" class="status-btn" data-val="writing">작성 중</button>
+        <button type="button" class="status-btn" data-val="done">완료</button>
+      </div>
+
+      <div class="blog-block">
+        <div class="preview-head">
+          <span class="preview-label">블로그 제목</span>
+          <button type="button" class="mini-copy" id="btnCopyBlogTitle">제목 복사</button>
+        </div>
+        <div class="preview-box preview-title" id="sheetBlogTitle"></div>
+      </div>
+      <div class="blog-block">
+        <div class="preview-head">
+          <span class="preview-label">본문</span>
+          <button type="button" class="mini-copy" id="btnCopyBlogBody">본문 복사</button>
+        </div>
+        <div class="preview-box preview-body" id="sheetBlogBody"></div>
+      </div>
+      <div class="blog-block">
+        <div class="preview-head">
+          <span class="preview-label">해시태그</span>
+          <button type="button" class="mini-copy" id="btnCopyBlogTags">해시태그 복사</button>
+        </div>
+        <div class="preview-box preview-tags" id="sheetBlogTags"></div>
+      </div>
+      <button type="button" class="btn btn-primary btn-block btn-lg" id="btnCopyBlogAll">전체 복사 (제목 + 본문 + 해시태그)</button>
+    </div>
+
+    <div class="sheet-danger">
+      <button type="button" class="btn btn-danger-ghost btn-block" id="btnDeleteAsk">이 글 삭제</button>
+      <div class="confirm-bar hidden" id="confirmBar">
+        <p id="confirmText">보드에서 이 글을 삭제할까요? 삭제하면 복구되지 않습니다.</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" id="btnDeleteCancel">취소</button>
+          <button type="button" class="btn btn-danger" id="btnDeleteConfirm">삭제</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const DEFAULT_QUEUE = {"updated_at":"2026-12-26T20:06:38+09:00","rss_seen":["224531492785","224531279055","224531275939","224531234070","224531183798","224531177073","224530967923","224530855291","224530835638","224530805071","224530764273","224530751797","224530724369","224530679718","224530645036","224530415579","224530301181","224530298378","224530140160","224530137553","224530135014","224530131167","bumble_e:224531696895","bumble_e:224531679597","bumble_e:224531671588","bumble_e:224531645420","bumble_e:224531644625","bumble_e:224531615043","bumble_e:224531614063","bumble_e:224531593055","bumble_e:224531579254","bumble_e:224531564157","bumble_e:224530794303","bumble_e:224530796151","bumble_e:224530790963","bumble_e:224530508100","bumble_e:224530616759","bumble_e:224530521954","bumble_e:224530509787","bumble_e:224530504631","bumble_e:224529797807","bumble_e:224529802086","bumble_e:224530163282","bumble_e:224530155902","bumble_e:224530153845","bumble_e:224529800094","bumble_e:224530149321","bumble_e:224530147472","bumble_e:224530139761","bumble_e:224530146308","bumble_e:224530127698","bumble_e:224529693341","bumble_e:224529690378","bumble_e:224529689089","bumble_e:224529680850","bumble_e:224529678991","bumble_e:224529676618","bumble_e:224529674297","bumble_e:224528845965","bumble_e:224528838241","bumble_e:224528844490","bumble_e:224528830056","bumble_e:224528831641","bumble_e:224528836383","bumble_e:224528828082","bumble_e:224528825921","bumble_e:224528527672"],"items":[{"id":"cocacola-zero-190","title":"코카콜라 제로슈거 190ml 30캔","platform":"토스쇼핑 쉐어링크","price_note":"내 할인가 8,760원 무료배송 (30일 내 최저가)","link":"https://toss.shopping/_m/VlgAOt99","image_url":"","status":"published","scheduled_at":"2026-12-26T22:57:00+09:00","text":"한 캔당 292원 실화인가요? 김 빠지기 전에 딱 비우기 좋은 190ml 미니캔!\n\n코카콜라 제로슈거 190ml 30캔\n- 정가 22,000원 → 기본 할인 16,760원 → 내 할인가 8,760원 무료배송\n- 30일 내 최저가, 평점 5.0(리뷰 8건)\n\nhttps://toss.shopping/_m/VlgAOt99\n※ 토스쇼핑 쉐어링크 수수료를 제공받을 수 있습니다.","blog_title":"한 캔당 292원 실화?! 코카콜라 제로슈거 190ml 30캔 8,760원 무료배송","blog_body":"※ 이 포스팅은 토스쇼핑 쉐어링크 활동의 일환으로, 판매 발생 시 일정액의 수수료를 제공받을 수 있습니다.\n\n딱 한 번에 깔끔하게 비우기 좋은 사이즈가 바로 190ml 미니캔입니다!\n지금 토스쇼핑에서 정가 22,000원짜리 코카콜라 제로슈거 190ml 30캔이 기본 할인 16,760원, 내 할인가 기준 무려 8,760원 무료배송(약 60% 할인, 한 캔당 292원!)으로 30일 내 최저가예요.\n\n평점 5.0(리뷰 8건), 12월 29일 도착 예정(판매자: 링크커머스) 조건입니다.\n내 할인가는 계정별 쿠폰·혜택과 시점에 따라 달라질 수 있으니 링크에서 최종 할인가를 확인해 보세요!\n\nhttps://toss.shopping/_m/VlgAOt99","blog_hashtags":"#코카콜라제로 #코카콜라제로슈거 #미니캔 #제로콜라 #190ml30캔 #토스쇼핑 #탄산음료핫딜 #30일내최저가","blog_status":"wait","buffer_post_id":"6b2f89596a8dfd2bf7272fa9","buffer_due_at":"2026-12-26T19:35:32+09:00","synced_at":"2026-12-26T18:31:05+09:00","published_id":"6b2f89596a8dfd2bf7272fa9","published_at":"2026-12-26T19:35:37+09:00","last_error":"","created_at":"2026-12-26T11:24:00+09:00","buffer_mode":"addToQueue","sent_at":"2026-12-26T19:35:37+09:00","external_link":"https://www.threads.com/@cookieciderbite/post/DhaJreVG2fd"},{"id":"movenz-mvz101","title":"모벤즈 타이어 공기압 주입기 MVZ-101","platform":"네이버 브랜드커넥트","price_note":"49,000원 (37% 할인) · 리뷰 20,601건","link":"https://naver.me/51uhCXli","image_url":"","status":"draft","scheduled_at":"","text":"겨울철 공기압 경고등 뜰 때마다 카센터 가기 귀찮다면 트렁크에 하나 넣어 둘 만해요.\n\n모벤즈 유무선 타이어 공기압 주입기 MVZ-101\n- 6000mAh 무선 + 시거잭 유선 겸용\n- 원하는 PSI 설정 시 자동 정지\n- 최대 150 PSI 듀얼 펌프, LED 라이트\n- 79,000원 → 49,000원(배송비 3,000원), 리뷰 20,601건 평점 4.83\n\nhttps://naver.me/51uhCXli\n※ 네이버 쇼핑 커넥트 수수료를 제공받습니다.","blog_title":"겨울철 공기압 경고등 뜰 때마다 카센터 가기 귀찮다면? 모벤즈 MVZ-101","blog_body":"※ 이 포스팅은 네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다.\n\n날씨가 확 추워지면 자동차 계기판에 반갑지 않은 노란 경고등이 자주 뜨죠.\n매번 카센터나 공업사 찾아가기 은근히 귀찮고, 막상 가려고 하면 주말이라 문 닫은 날도 많고요.\n\n그럴 때 트렁크에서 쓱 꺼내 바로 해결할 수 있는 모벤즈 타이어 공기압 주입기(MVZ-101)를 살펴봤어요.\n리뷰가 무려 20,601건에 평점 4.83(4점 이상 97%)이고, 최근 1주간 147명이 구매한 인기 차량 필수템입니다.\n\n한눈에 보는 3가지 장점\n1. 유무선 겸용(6000mAh + 시거잭 케이블)이라 방전 걱정 없이 든든해요.\n2. 원하는 PSI만 맞춰 두면 알아서 멈추고, 본체 LED 라이트까지 켜져서 밤에도 편합니다.\n3. 최대 150 PSI 듀얼 펌프에 전용 파우치·4종 노즐 세트 구성으로 자전거·공·튜브에도 쓸 수 있어요.\n\n가격과 구매 조건\n할인 전 79,000원에서 37% 할인된 49,000원(배송비 3,000원, 2개 이상 구매 시 수량만큼 1,000원 추가 할인)이에요.\n최대 적립 포인트 8,350원(네이버 멤버십 추가 1,960원), 포토리뷰 작성 시 100% 당첨 사은품 이벤트도 진행 중입니다.\n\n상품 정보와 할인 조건은 변동될 수 있으니 링크에서 최신 옵션을 확인해 보세요!\nhttps://naver.me/51uhCXli","blog_hashtags":"#모벤즈 #타이어공기압주입기 #MVZ101 #자동차공기압 #차량용공기주입기 #차량필수템 #자전거공기주입기 #에어콤프레셔","blog_status":"wait","buffer_post_id":"","buffer_due_at":"","synced_at":"","published_id":"","published_at":"","last_error":"","created_at":"2026-12-26T09:50:00+09:00"},{"id":"koreasusan-saecheongmu","title":"국내산 새청무 맛있는 쌀 10kg","platform":"네이버 브랜드커넥트","price_note":"36,900원 무료배송 · 리뷰 50,702건","link":"https://naver.me/52aKXIc1","image_url":"","status":"draft","scheduled_at":"","text":"반찬이 단출해도 밥이 맛있으면 한 끼가 든든하죠.\n\n대한민국농수산 국내산 새청무 쌀 10kg\n- 전남 해남 황산농협 가공 단일품종(상 등급)\n- 정가 37,900원 → 36,900원 무료배송(100g당 369원)\n- 리뷰 50,702건 평점 4.84\n- 이지컷 포장으로 개봉도 간편\n\nhttps://naver.me/52aKXIc1\n※ 네이버 브랜드커넥트 수수료를 제공받습니다.","blog_title":"밥맛 하나로 정착! 리뷰 50,702건 대한민국농수산 새청무쌀 10kg 후기","blog_body":"※ 이 포스팅은 네이버 브랜드커넥트 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.\n\n집밥 퀄리티의 절반 이상은 결국 밥맛이잖아요.\n대한민국농수산 [농할할인] 국내산 새청무 맛있는 쌀 10kg, 정가 37,900원에서 2% 할인한 36,900원(100g당 369원) 무료배송이에요!\n리뷰 무려 50,702건에 평점 4.84(최근 6개월 4.86, 4점 이상 97%), 최근 1주간 238명이 구매한 스테디셀러입니다.\n\n집밥파가 반한 포인트 3가지\n1. 전남 해남 황산농협 미곡처리장에서 가공한 국내산 새청무 백미 100%(상 등급)예요.\n2. 식은 밥·냉동 밥도 촉촉하고 은은한 단맛이 살아 있어 반찬 없이도 술술 넘어가요.\n3. 가위 필요 없는 이지컷 포장에 최대 적립 5,695원(멤버십 추가 1,476원)까지 챙길 수 있어요.\n\n제주·도서지역은 배송비 3,000원 추가, 1회 최대 1개 구매 가능합니다.\nhttps://naver.me/52aKXIc1","blog_hashtags":"#새청무쌀 #새청무쌀10kg #대한민국농수산 #국내산쌀 #백미10kg #맛있는쌀 #단일품종쌀 #집밥추천","blog_status":"wait","buffer_post_id":"","buffer_due_at":"","synced_at":"","published_id":"","published_at":"","last_error":"","created_at":"2026-12-26T10:26:00+09:00"},{"id":"tantandaero-rice-10","title":"농협안심 탄탄대로쌀 새청무 10kg","platform":"토스쇼핑 쉐어링크","price_note":"내 할인가 24,500원 무료배송 (30일 내 최저가)","link":"","image_url":"","status":"draft","scheduled_at":"","text":"토스쇼핑 백미 1위 새청무 10kg가 내 할인가 24,500원 무료배송(30일 내 최저가)!\n\n농협안심 탄탄대로쌀 10kg\n- 담양군농협 가공 단일품종 새청무 상등급 당일도정 햅쌀\n- 정가 56,000원 → 내 할인가 24,500원(1kg당 2,450원)\n- 평점 4.6(999+)\n\n※ 링크 추가 예정 / 토스쇼핑 쉐어링크 수수료를 제공받을 수 있습니다.","blog_title":"백미 1위 새청무 10kg이 24,500원 무료배송! 농협안심 탄탄대로쌀 핫딜","blog_body":"※ 이 포스팅은 토스쇼핑 쉐어링크 활동의 일환으로, 판매 발생 시 일정액의 수수료를 제공받을 수 있습니다.\n\n토스쇼핑 백미 1위에 오른 농협안심 탄탄대로쌀 10kg!\n정가 56,000원에서 기본 할인 39,900원, 내 할인가 기준 무려 24,500원 무료배송(약 56% 할인, 1kg당 2,450원!)으로 30일 내 최저가예요.\n평점 4.6에 리뷰 999+가 쌓인 인기 상품입니다.\n\n1. 전남 담양 농협 가공 국내산 새청무 단일품종 상등급 햅쌀\n2. 신선함을 살린 당일도정 기준\n3. 100g당 245원대 가성비 구성\n\n[여기에 토스쇼핑 링크 삽입]","blog_hashtags":"#탄탄대로쌀 #농협안심 #새청무쌀 #쌀10kg #당일도정햅쌀 #백미1위 #토스쇼핑핫딜 #30일내최저가","blog_status":"wait","buffer_post_id":"","buffer_due_at":"","synced_at":"","published_id":"","published_at":"","last_error":"","created_at":"2026-12-26T11:28:00+09:00"}]};
+const DEFAULT_IMAGES = {"cocacola-zero-190":"data:image/jpeg;base64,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","movenz-mvz101":"data:image/jpeg;base64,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","koreasusan-saecheongmu":"data:image/jpeg;base64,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","tantandaero-rice-10":"data:image/jpeg;base64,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"};
+
+const STORAGE_KEY = "threads_auto_board_v1";
+const GH_CFG_KEY = "threads_auto_gh_cfg_v1";
+const DEFAULT_REPO = "kikikikida-source/threads-auto-publisher";
+
+const THREADS_STATUS = {
+  draft: { label: "초안", cls: "b-draft" },
+  pending: { label: "예약대기", cls: "b-pending" },
+  scheduled: { label: "Buffer 예약됨", cls: "b-sched" },
+  published: { label: "완료", cls: "b-done" },
+  failed: { label: "실패", cls: "b-fail" }
+};
+const BLOG_STATUS = {
+  wait: { label: "대기", cls: "b-draft" },
+  writing: { label: "작성 중", cls: "b-pending" },
+  done: { label: "완료", cls: "b-done" }
+};
+const FILTERS = [
+  { key: "all", label: "전체" },
+  { key: "draft", label: "초안" },
+  { key: "pending", label: "예약대기" },
+  { key: "scheduled", label: "Buffer 예약됨" },
+  { key: "published", label: "완료" }
+];
+
+let state = loadState();
+let currentFilter = "all";
+let openPostId = null;
+let newPostStatus = "draft";
+let syncBusy = false;
+
+function normalizeItem(it) {
+  const raw = (it && typeof it === "object") ? it : {};
+  const status = ["draft", "pending", "scheduled", "published", "failed"].includes(raw.status) ? raw.status : "draft";
+  const blogStatus = ["wait", "writing", "done"].includes(raw.blog_status) ? raw.blog_status : "wait";
+  return {
+    id: String(raw.id || ("custom-" + Date.now())),
+    title: String(raw.title || ""),
+    platform: String(raw.platform || ""),
+    price_note: String(raw.price_note || ""),
+    link: String(raw.link || ""),
+    image_url: String(raw.image_url || ""),
+    status,
+    scheduled_at: String(raw.scheduled_at || ""),
+    text: String(raw.text || ""),
+    blog_title: String(raw.blog_title || ""),
+    blog_body: String(raw.blog_body || ""),
+    blog_hashtags: String(raw.blog_hashtags || ""),
+    blog_status: blogStatus,
+    buffer_post_id: String(raw.buffer_post_id || ""),
+    buffer_due_at: String(raw.buffer_due_at || ""),
+    buffer_mode: String(raw.buffer_mode || ""),
+    synced_at: String(raw.synced_at || ""),
+    mode: String(raw.mode || ""),
+    published_id: String(raw.published_id || ""),
+    published_at: String(raw.published_at || ""),
+    last_error: String(raw.last_error || ""),
+    created_at: String(raw.created_at || ""),
+    source: String(raw.source || ""),
+    source_log_no: String(raw.source_log_no || ""),
+    sent_at: String(raw.sent_at || ""),
+    external_link: String(raw.external_link || ""),
+    buffer_asset_id: String(raw.buffer_asset_id || ""),
+    image_fallback: raw.image_fallback === true,
+    image_error: String(raw.image_error || "")
+  };
+}
+
+function defaultRssSeen() {
+  return Array.isArray(DEFAULT_QUEUE.rss_seen) ? DEFAULT_QUEUE.rss_seen.map(String) : [];
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.items)) {
+        return {
+          updatedAt: String(parsed.updatedAt || DEFAULT_QUEUE.updated_at || ""),
+          rssSeen: Array.isArray(parsed.rss_seen) ? parsed.rss_seen.map(String) : defaultRssSeen(),
+          items: parsed.items.map(normalizeItem)
+        };
+      }
+    }
+  } catch (e) {}
+  return {
+    updatedAt: String(DEFAULT_QUEUE.updated_at || ""),
+    rssSeen: defaultRssSeen(),
+    items: (DEFAULT_QUEUE.items || []).map((it) => normalizeItem(it))
+  };
+}
+
+function persistState(touchTimestamp) {
+  if (touchTimestamp !== false) state.updatedAt = nowKstIso();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ updatedAt: state.updatedAt, rss_seen: state.rssSeen, items: state.items }));
+  } catch (e) {
+    toast("브라우저 저장 공간이 부족해요");
+  }
+}
+
+function loadCfg() {
+  try {
+    const c = JSON.parse(localStorage.getItem(GH_CFG_KEY) || "{}") || {};
+    return {
+      ownerRepo: (typeof c.ownerRepo === "string" && c.ownerRepo.trim()) ? c.ownerRepo.trim() : DEFAULT_REPO,
+      pat: typeof c.pat === "string" ? c.pat : "",
+      branch: (typeof c.branch === "string" && c.branch.trim()) ? c.branch.trim() : "main",
+      lastSyncAt: typeof c.lastSyncAt === "string" ? c.lastSyncAt : "",
+      lastSyncSha: typeof c.lastSyncSha === "string" ? c.lastSyncSha : ""
+    };
+  } catch (e) {
+    return { ownerRepo: DEFAULT_REPO, pat: "", branch: "main", lastSyncAt: "", lastSyncSha: "" };
+  }
+}
+
+function saveCfg(cfg) {
+  localStorage.setItem(GH_CFG_KEY, JSON.stringify(cfg));
+}
+
+function isConnected(cfg) {
+  return !!(cfg && cfg.pat && cfg.ownerRepo && cfg.ownerRepo.includes("/"));
+}
+
+function isDirty(cfg) {
+  if (!isConnected(cfg)) return false;
+  if (!cfg.lastSyncAt) return true;
+  return String(state.updatedAt || "") > String(cfg.lastSyncAt || "");
+}
+
+function pad2(n) { return String(n).padStart(2, "0"); }
+
+function nowKstIso() {
+  const k = new Date(Date.now() + 9 * 3600 * 1000);
+  return `${k.getUTCFullYear()}-${pad2(k.getUTCMonth() + 1)}-${pad2(k.getUTCDate())}T${pad2(k.getUTCHours())}:${pad2(k.getUTCMinutes())}:${pad2(k.getUTCSeconds())}+09:00`;
+}
+
+function parseIso(v) {
+  if (!v) return null;
+  let s = String(v).trim();
+  if (!s) return null;
+  if (/Z$/i.test(s)) s = s.replace(/Z$/i, "+00:00");
+  if (/[+-]\d{2}:\d{2}$/.test(s)) {
+    // ok
+  } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(s)) {
+    s = s + "+09:00";
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function toKstShifted(d) {
+  return new Date(d.getTime() + 9 * 3600 * 1000);
+}
+
+function toDatetimeLocalKst(iso) {
+  const d = parseIso(iso);
+  if (!d) return "";
+  const k = toKstShifted(d);
+  return `${k.getUTCFullYear()}-${pad2(k.getUTCMonth() + 1)}-${pad2(k.getUTCDate())}T${pad2(k.getUTCHours())}:${pad2(k.getUTCMinutes())}`;
+}
+
+function fromDatetimeLocalKst(value) {
+  if (!value) return "";
+  const m = String(value).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if (!m) return "";
+  const sec = m[6] || "00";
+  return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${sec}+09:00`;
+}
+
+function formatKstShort(iso) {
+  const d = parseIso(iso);
+  if (!d) return "";
+  const k = toKstShifted(d);
+  const days = ["일", "월", "화", "수", "목", "금", "토"];
+  const nowK = toKstShifted(new Date());
+  const sameYear = k.getUTCFullYear() === nowK.getUTCFullYear();
+  const datePart = sameYear
+    ? `${k.getUTCMonth() + 1}/${k.getUTCDate()}`
+    : `${k.getUTCFullYear()}.${k.getUTCMonth() + 1}.${k.getUTCDate()}`;
+  return `${datePart} (${days[k.getUTCDay()]}) ${pad2(k.getUTCHours())}:${pad2(k.getUTCMinutes())}`;
+}
+
+function formatKstFull(iso) {
+  const d = parseIso(iso);
+  if (!d) return "";
+  const k = toKstShifted(d);
+  const days = ["일", "월", "화", "수", "목", "금", "토"];
+  return `${k.getUTCFullYear()}-${pad2(k.getUTCMonth() + 1)}-${pad2(k.getUTCDate())} (${days[k.getUTCDay()]}) ${pad2(k.getUTCHours())}:${pad2(k.getUTCMinutes())}`;
+}
+
+function escapeHtml(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+}
+
+function validLink(link) {
+  const s = String(link || "").trim();
+  return /^https?:\/\//i.test(s) ? s : "";
+}
+
+function blogAllText(p) {
+  return [(p.blog_title || p.title || "").trim(), (p.blog_body || "").trim(), (p.blog_hashtags || "").trim()]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+function thumbHtml(p, cls) {
+  const klass = cls || "thumb";
+  const remote = validLink(p.image_url);
+  const src = remote || DEFAULT_IMAGES[p.id] || "";
+  if (src) {
+    return `<img class="${klass}" src="${escapeHtml(src)}" alt="" loading="lazy">`;
+  }
+  const initial = String(p.title || p.platform || "글").trim().slice(0, 1) || "글";
+  return `<div class="${klass} thumb-ph">${escapeHtml(initial)}</div>`;
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+async function copyText(text, label) {
+  const str = String(text == null ? "" : text);
+  if (!str) {
+    toast("복사할 내용이 없어요");
+    return;
+  }
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(str);
+      ok = true;
+    }
+  } catch (e) { ok = false; }
+  if (!ok) {
+    const ta = document.createElement("textarea");
+    ta.value = str;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "0";
+    ta.style.left = "-9999px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { ta.setSelectionRange(0, str.length); } catch (e) {}
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  toast(ok ? (label || "복사했어요") : "본문을 길게 눌러 직접 복사해 주세요");
+}
+
+function filterCount(key) {
+  if (key === "all") return state.items.length;
+  return state.items.filter((p) => p.status === key).length;
+}
+
+function renderStats() {
+  const total = state.items.length;
+  const threadsDone = state.items.filter((p) => p.status === "scheduled" || p.status === "published").length;
+  const blogDone = state.items.filter((p) => p.blog_status === "done").length;
+  document.getElementById("statTotal").innerHTML = `${total}<span class="stat-unit">건</span>`;
+  document.getElementById("statThreads").innerHTML = `${threadsDone}<span class="stat-unit">건</span>`;
+  document.getElementById("statBlog").innerHTML = `${blogDone}<span class="stat-unit">건</span>`;
+}
+
+function renderChips() {
+  const wrap = document.getElementById("filterChips");
+  wrap.innerHTML = FILTERS.map((f) => `
+    <button type="button" class="chip ${currentFilter === f.key ? "active" : ""}" data-filter="${f.key}">
+      ${escapeHtml(f.label)}<span class="chip-count">${filterCount(f.key)}</span>
+    </button>`).join("");
+}
+
+function postCardHtml(p) {
+  const ts = THREADS_STATUS[p.status] || THREADS_STATUS.draft;
+  const bs = BLOG_STATUS[p.blog_status] || BLOG_STATUS.wait;
+  const metaParts = [p.platform, p.price_note].filter(Boolean);
+  const schedIso = p.buffer_due_at || p.scheduled_at;
+  const schedLabel = schedIso ? formatKstShort(schedIso) : "";
+  return `
+    <article class="post-card" data-action="open-detail" data-id="${escapeHtml(p.id)}" tabindex="0" role="button" aria-label="${escapeHtml(p.title || "글")} 상세 보기">
+      ${thumbHtml(p)}
+      <div class="post-body">
+        <h3 class="post-title">${escapeHtml(p.title || "(제목 없음)")}</h3>
+        ${metaParts.length ? `<div class="post-meta">${escapeHtml(metaParts.join(" · "))}</div>` : ""}
+        <div class="badge-row">
+          <span class="badge ${ts.cls}">스레드 ${escapeHtml(ts.label)}</span>
+          <span class="badge ${bs.cls}">블로그 ${escapeHtml(bs.label)}</span>
+          ${schedLabel ? `<span class="badge b-time">${escapeHtml(schedLabel)}</span>` : ""}
+        </div>
+      </div>
+    </article>`;
+}
+
+function renderBoard() {
+  const list = document.getElementById("postList");
+  const filtered = state.items.filter((p) => currentFilter === "all" ? true : p.status === currentFilter);
+  if (!filtered.length) {
+    const emptyMsg = currentFilter === "all"
+      ? "아직 글이 없어요. <br>새 글 작성 탭에서 첫 글을 추가해 보세요."
+      : "해당 상태의 글이 없어요.";
+    list.innerHTML = `<div class="empty">${emptyMsg}</div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(postCardHtml).join("");
+}
+
+function blogCardHtml(p) {
+  const bs = BLOG_STATUS[p.blog_status] || BLOG_STATUS.wait;
+  const title = p.blog_title || p.title || "제목 없음";
+  const body = p.blog_body || "";
+  const excerpt = body.replace(/\s+/g, " ").trim().slice(0, 100);
+  const tagCount = (p.blog_hashtags || "").split(/\s+/).filter(Boolean).length;
+  const cardMeta = [p.platform || "직접 등록", tagCount ? `해시태그 ${tagCount}개` : ""].filter(Boolean).join(" · ");
+  const statusButtons = ["wait", "writing", "done"].map((st) => `
+    <button type="button" class="status-btn ${p.blog_status === st ? "active" : ""}"
+      data-action="set-blog-status" data-id="${escapeHtml(p.id)}" data-status="${st}">${escapeHtml(BLOG_STATUS[st].label)}</button>`).join("");
+  return `
+    <article class="blog-card">
+      <div class="blog-card-head">
+        <div class="blog-card-title-wrap">
+          ${thumbHtml(p, "thumb thumb-sm")}
+          <div>
+            <h3 class="post-title">${escapeHtml(title)}</h3>
+            <div class="post-meta">${escapeHtml(cardMeta)}</div>
+          </div>
+        </div>
+        <span class="badge ${bs.cls}">블로그 ${escapeHtml(bs.label)}</span>
+      </div>
+      ${excerpt ? `<p class="blog-excerpt">${escapeHtml(excerpt)}${body.length > 100 ? "…" : ""}</p>` : ""}
+      <div class="status-grid status-grid-3 compact">${statusButtons}</div>
+      <div class="copy-grid">
+        <button type="button" class="btn btn-secondary btn-sm" data-action="copy-blog-title" data-id="${escapeHtml(p.id)}">제목 복사</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="copy-blog-body" data-id="${escapeHtml(p.id)}">본문 복사</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="copy-blog-tags" data-id="${escapeHtml(p.id)}">해시태그 복사</button>
+        <button type="button" class="btn btn-primary btn-sm" data-action="copy-blog-all" data-id="${escapeHtml(p.id)}">전체 복사</button>
+      </div>
+    </article>`;
+}
+
+function renderBlog() {
+  const list = document.getElementById("blogList");
+  if (!state.items.length) {
+    list.innerHTML = `<div class="empty">복사할 블로그 글이 없어요.</div>`;
+    return;
+  }
+  list.innerHTML = state.items.map(blogCardHtml).join("");
+}
+
+function renderSetup() {
+  const cfg = loadCfg();
+  const connected = isConnected(cfg);
+  const badge = document.getElementById("ghConnBadge");
+  const badgeText = document.getElementById("ghConnText");
+  badge.querySelector(".dot").className = "dot " + (connected ? "on" : "off");
+  badgeText.textContent = connected ? "연결됨" : "미연결";
+
+  const quickBar = document.getElementById("quickSyncBar");
+  quickBar.classList.toggle("hidden", !connected);
+  if (connected) {
+    document.getElementById("quickSyncText").textContent =
+      `GitHub 연결됨 · ${isDirty(cfg) ? "저장할 변경 있음" : "GitHub와 동기화됨"}`;
+  }
+
+  const pending = state.items.filter((p) => p.status === "pending").length;
+  const draft = state.items.filter((p) => p.status === "draft").length;
+  const scheduled = state.items.filter((p) => p.status === "scheduled").length;
+  const published = state.items.filter((p) => p.status === "published").length;
+  document.getElementById("syncCounts").textContent =
+    `지금 보드: 예약대기 ${pending}건 · 초안 ${draft}건 · Buffer 예약됨 ${scheduled}건 · 완료 ${published}건`;
+
+  const syncBtn = document.getElementById("btnSyncGithub");
+  const quickBtn = document.getElementById("btnQuickSync");
+  const pullBtn = document.getElementById("btnPullGithub");
+  const clearBtn = document.getElementById("btnClearGh");
+  syncBtn.disabled = !connected || syncBusy;
+  quickBtn.disabled = !connected || syncBusy;
+  pullBtn.disabled = !connected || syncBusy;
+  clearBtn.disabled = !cfg.pat;
+  syncBtn.textContent = syncBusy ? "GitHub에 저장 중…" : "queue.json 저장 & Buffer 자동 예약 반영";
+
+  document.getElementById("syncHint").textContent = connected
+    ? "현재 보드 내용을 GitHub queue.json에 커밋합니다. 10분 안에 Actions가 예약대기 글을 Buffer에 반영합니다."
+    : "GitHub 토큰을 연결하면 바로 저장할 수 있어요.";
+
+  const meta = document.getElementById("syncMeta");
+  if (cfg.lastSyncAt) {
+    meta.textContent = `마지막 GitHub 저장: ${formatKstFull(cfg.lastSyncAt)}` + (isDirty(cfg) ? " · 이후 변경 사항 있음" : " · 최신 상태");
+  } else {
+    meta.textContent = "아직 이 브라우저에서 GitHub에 저장한 기록이 없어요.";
+  }
+}
+
+function renderAll() {
+  renderStats();
+  renderChips();
+  renderBoard();
+  renderBlog();
+  renderSetup();
+}
+
+function switchTab(tabKey) {
+  document.querySelectorAll(".nav-tab").forEach((b) => {
+    const active = b.dataset.tab === tabKey;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  ["board", "new", "blog", "setup"].forEach((t) => {
+    const sec = document.getElementById("tab-" + t);
+    if (sec) sec.classList.toggle("hidden", t !== tabKey);
+  });
+  if (tabKey === "setup") renderSetup();
+}
+
+function showSheetPane(pane) {
+  const isThreads = pane === "threads";
+  document.getElementById("segThreads").classList.toggle("active", isThreads);
+  document.getElementById("segBlog").classList.toggle("active", !isThreads);
+  document.getElementById("segThreads").setAttribute("aria-selected", isThreads ? "true" : "false");
+  document.getElementById("segBlog").setAttribute("aria-selected", isThreads ? "false" : "true");
+  document.getElementById("paneThreads").classList.toggle("hidden", !isThreads);
+  document.getElementById("paneBlog").classList.toggle("hidden", isThreads);
+}
+
+function populateSheet() {
+  if (!openPostId) return;
+  const post = state.items.find((p) => p.id === openPostId);
+  if (!post) { closeSheet(); return; }
+
+  document.getElementById("sheetTitle").textContent = post.title || "(제목 없음)";
+  document.getElementById("sheetMeta").textContent = [post.platform, post.price_note].filter(Boolean).join(" · ");
+
+  const link = validLink(post.link);
+  const linkRow = document.getElementById("sheetLinkRow");
+  if (link) {
+    linkRow.innerHTML = `<a class="link-pill" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">상품 링크 열기 ↗</a>
+      <button type="button" class="mini-copy" data-action="copy-link" data-id="${escapeHtml(post.id)}">링크 복사</button>`;
+    linkRow.classList.remove("hidden");
+  } else {
+    linkRow.innerHTML = `<span class="link-empty">등록된 링크가 없어요</span>`;
+    linkRow.classList.remove("hidden");
+  }
+
+  const threadsText = post.text || "";
+  document.getElementById("sheetThreadsText").textContent = threadsText;
+  const countEl = document.getElementById("sheetThreadsCount");
+  countEl.textContent = `${threadsText.length} / 500자`;
+  countEl.classList.toggle("over", threadsText.length > 500);
+
+  const hasBufferId = !!post.buffer_post_id;
+  const isLocked = hasBufferId && (post.status === "scheduled" || post.status === "published");
+  const schedInput = document.getElementById("editSched");
+  schedInput.value = toDatetimeLocalKst(post.scheduled_at || post.buffer_due_at || "");
+  schedInput.disabled = isLocked;
+
+  const lockNote = document.getElementById("lockNote");
+  if (isLocked) {
+    lockNote.textContent = "이미 Buffer에 등록된 글입니다. 중복 발행을 막기 위해 초안·예약대기로 되돌릴 수 없어요. 예약 시각 변경·취소는 Buffer(publish.buffer.com)에서 해 주세요.";
+    lockNote.classList.remove("hidden");
+  } else {
+    lockNote.textContent = "";
+    lockNote.classList.add("hidden");
+  }
+
+  document.querySelectorAll("#threadsStatusRow .status-btn").forEach((btn) => {
+    const val = btn.dataset.val;
+    btn.classList.toggle("active", val === post.status);
+    btn.disabled = isLocked && val !== "scheduled" && val !== "published";
+  });
+
+  const bi = document.getElementById("bufferInfo");
+  if (hasBufferId) {
+    const rows = [
+      ["Buffer Post ID", `<code>${escapeHtml(post.buffer_post_id)}</code>`],
+      ["Buffer 예약 시각", escapeHtml(formatKstFull(post.buffer_due_at || post.scheduled_at))],
+      ...(post.synced_at ? [["동기화 시각", escapeHtml(formatKstFull(post.synced_at))]] : []),
+      ...(post.buffer_mode ? [["등록 모드", escapeHtml(post.buffer_mode)]] : [])
+    ];
+    bi.innerHTML = rows.map(([k, v]) => `<div class="info-row"><span>${k}</span><strong>${v}</strong></div>`).join("");
+    bi.classList.remove("hidden");
+  } else {
+    bi.innerHTML = "";
+    bi.classList.add("hidden");
+  }
+
+  const eb = document.getElementById("sheetError");
+  if (post.last_error) {
+    eb.textContent = `마지막 오류: ${post.last_error}`;
+    eb.classList.remove("hidden");
+  } else {
+    eb.textContent = "";
+    eb.classList.add("hidden");
+  }
+
+  document.getElementById("sheetBlogTitle").textContent = post.blog_title || post.title || "";
+  document.getElementById("sheetBlogBody").textContent = post.blog_body || "";
+  document.getElementById("sheetBlogTags").textContent = post.blog_hashtags || "";
+  document.querySelectorAll("#blogStatusRow .status-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.val === post.blog_status);
+  });
+
+  document.getElementById("confirmBar").classList.add("hidden");
+  document.getElementById("confirmText").textContent = hasBufferId
+    ? "이 글은 Buffer에 이미 등록되어 있어요. 보드에서 삭제해도 Buffer의 예약은 취소되지 않습니다. 계속 삭제할까요?"
+    : "보드에서 이 글을 삭제할까요? 삭제하면 복구되지 않습니다.";
+}
+
+function openSheet(id) {
+  if (!state.items.some((p) => p.id === id)) return;
+  openPostId = id;
+  showSheetPane("threads");
+  populateSheet();
+  document.getElementById("sheetBackdrop").classList.remove("hidden");
+  document.body.classList.add("sheet-open");
+}
+
+function closeSheet() {
+  document.getElementById("sheetBackdrop").classList.add("hidden");
+  document.body.classList.remove("sheet-open");
+  openPostId = null;
+}
+
+function currentPost() {
+  return openPostId ? state.items.find((p) => p.id === openPostId) : null;
+}
+
+function buildQueueJson() {
+  const items = state.items.map((it) => {
+    const o = {
+      id: it.id,
+      title: it.title,
+      platform: it.platform,
+      price_note: it.price_note,
+      link: it.link,
+      image_url: it.image_url,
+      status: it.status,
+      scheduled_at: it.scheduled_at,
+      text: it.text,
+      blog_title: it.blog_title,
+      blog_body: it.blog_body,
+      blog_hashtags: it.blog_hashtags,
+      blog_status: it.blog_status,
+      buffer_post_id: it.buffer_post_id,
+      buffer_due_at: it.buffer_due_at,
+      synced_at: it.synced_at,
+      published_id: it.published_id,
+      published_at: it.published_at,
+      last_error: it.last_error,
+      created_at: it.created_at
+    };
+    if (it.mode) o.mode = it.mode;
+    if (it.buffer_mode) o.buffer_mode = it.buffer_mode;
+    if (it.source) o.source = it.source;
+    if (it.source_log_no) o.source_log_no = it.source_log_no;
+    if (it.sent_at) o.sent_at = it.sent_at;
+    if (it.external_link) o.external_link = it.external_link;
+    if (it.buffer_asset_id) o.buffer_asset_id = it.buffer_asset_id;
+    if (it.image_fallback) o.image_fallback = true;
+    if (it.image_error) o.image_error = it.image_error;
+    return o;
+  });
+  const queue = {
+    updated_at: nowKstIso(),
+    items
+  };
+  // RSS 자동 적재(rss_sync.py)가 "이미 본 글"을 기억하는 상태. 웹앱에서 저장해도 절대 잃지 않는다.
+  queue.rss_seen = Array.isArray(state.rssSeen) ? state.rssSeen.map(String) : [];
+  return queue;
+}
+
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+function base64ToUtf8(b64) {
+  const bin = atob(String(b64 || "").replace(/\s/g, ""));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function ghHeaders(pat) {
+  return {
+    "Authorization": `Bearer ${pat}`,
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28"
+  };
+}
+
+function ghErrorMessage(status, apiMessage) {
+  if (status === 401) return "GitHub 토큰이 올바르지 않거나 만료됐어요.";
+  if (status === 403) return "토큰 권한이 부족해요. Fine-grained PAT의 Contents: Read and write 권한을 확인해 주세요.";
+  if (status === 404) return "저장소나 queue.json을 찾을 수 없어요. 저장소 이름과 토큰의 Repository access를 확인해 주세요.";
+  if (status === 409) return "다른 곳에서 queue.json이 바뀌었어요. 잠시 후 다시 시도해 주세요.";
+  return `GitHub 요청 실패 (${status})${apiMessage ? ": " + apiMessage : ""}`;
+}
+
+async function readGhError(res) {
+  try {
+    const j = await res.json();
+    return j && j.message ? j.message : "";
+  } catch (e) { return ""; }
+}
+
+async function syncQueueToGithub() {
+  const cfg = loadCfg();
+  if (!isConnected(cfg)) {
+    toast("GitHub 토큰을 먼저 연결해 주세요");
+    switchTab("setup");
+    document.getElementById("ghPat").focus();
+    return;
+  }
+  if (syncBusy) return;
+  const [owner, repo] = cfg.ownerRepo.split("/");
+  if (!owner || !repo) {
+    toast("저장소는 owner/repo 형식으로 입력해 주세요");
+    return;
+  }
+
+  syncBusy = true;
+  renderSetup();
+  const queue = buildQueueJson();
+  const jsonText = JSON.stringify(queue, null, 2) + "\n";
+  const apiBase = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/queue.json`;
+  const branch = cfg.branch || "main";
+
+  try {
+    let sha = "";
+    const getRes = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, { headers: ghHeaders(cfg.pat) });
+    if (getRes.ok) {
+      const existing = await getRes.json();
+      sha = existing.sha || "";
+    } else if (getRes.status !== 404) {
+      const apiMsg = await readGhError(getRes);
+      throw new Error(ghErrorMessage(getRes.status, apiMsg));
+    }
+
+    const putBody = {
+      message: `chore(queue): update queue.json from web board (${queue.updated_at})`,
+      content: utf8ToBase64(jsonText),
+      branch
+    };
+    if (sha) putBody.sha = sha;
+
+    let putRes = await fetch(apiBase, { method: "PUT", headers: ghHeaders(cfg.pat), body: JSON.stringify(putBody) });
+    if (putRes.status === 409) {
+      const retryGet = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, { headers: ghHeaders(cfg.pat) });
+      if (retryGet.ok) {
+        const ex = await retryGet.json();
+        putBody.sha = ex.sha || "";
+        putRes = await fetch(apiBase, { method: "PUT", headers: ghHeaders(cfg.pat), body: JSON.stringify(putBody) });
+      }
+    }
+    if (!putRes.ok) {
+      const apiMsg = await readGhError(putRes);
+      throw new Error(ghErrorMessage(putRes.status, apiMsg));
+    }
+
+    const saved = await putRes.json().catch(() => ({}));
+    state.updatedAt = queue.updated_at;
+    persistState(false);
+    cfg.lastSyncAt = queue.updated_at;
+    cfg.lastSyncSha = (saved && saved.content && saved.content.sha) ? saved.content.sha : sha;
+    saveCfg(cfg);
+    toast("queue.json을 GitHub에 저장했어요 · Actions가 Buffer 예약을 반영합니다");
+    renderAll();
+  } catch (err) {
+    const msg = (err && err.message) ? err.message : "GitHub 저장에 실패했어요";
+    toast(msg);
+    console.error(err);
+  } finally {
+    syncBusy = false;
+    renderSetup();
+  }
+}
+
+async function pullQueueFromGithub() {
+  const cfg = loadCfg();
+  if (!isConnected(cfg)) {
+    toast("GitHub 토큰을 먼저 연결해 주세요");
+    return;
+  }
+  if (syncBusy) return;
+  if (isDirty(cfg) && !confirm("이 브라우저에 저장 안 된 변경이 있어요. GitHub의 queue.json으로 덮어쓸까요?")) return;
+  const [owner, repo] = cfg.ownerRepo.split("/");
+  if (!owner || !repo) {
+    toast("저장소는 owner/repo 형식으로 입력해 주세요");
+    return;
+  }
+  syncBusy = true;
+  renderSetup();
+  const branch = cfg.branch || "main";
+  const apiBase = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/queue.json`;
+  try {
+    const res = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, { headers: ghHeaders(cfg.pat) });
+    if (!res.ok) {
+      const apiMsg = await readGhError(res);
+      throw new Error(ghErrorMessage(res.status, apiMsg));
+    }
+    const data = await res.json();
+    if (!data || !data.content) throw new Error("queue.json 내용을 읽을 수 없어요");
+    const remote = JSON.parse(base64ToUtf8(data.content));
+    if (!remote || !Array.isArray(remote.items)) throw new Error("queue.json 형식이 올바르지 않아요");
+    state.items = remote.items.map(normalizeItem);
+    state.updatedAt = String(remote.updated_at || nowKstIso());
+    if (Array.isArray(remote.rss_seen)) state.rssSeen = remote.rss_seen.map(String);
+    persistState(false);
+    cfg.lastSyncAt = state.updatedAt;
+    cfg.lastSyncSha = data.sha || "";
+    saveCfg(cfg);
+    toast(`GitHub에서 글 ${state.items.length}건을 불러왔어요`);
+    renderAll();
+  } catch (err) {
+    const msg = (err && err.message) ? err.message : "GitHub에서 불러오지 못했어요";
+    toast(msg);
+    console.error(err);
+  } finally {
+    syncBusy = false;
+    renderSetup();
+  }
+}
+
+function downloadJson() {
+  const q = buildQueueJson();
+  const blob = new Blob([JSON.stringify(q, null, 2) + "\n"], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const now = toKstShifted(new Date());
+  a.href = url;
+  a.download = `queue-${now.getUTCFullYear()}-${pad2(now.getUTCMonth() + 1)}-${pad2(now.getUTCDate())}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1200);
+  toast("queue.json 파일을 내려받았어요");
+}
+
+function handleImportFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ""));
+      const items = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.items) ? parsed.items : null);
+      if (!items) throw new Error("items 배열이 없어요");
+      if (state.items.length && !confirm(`가져온 글 ${items.length}건으로 현재 보드를 덮어쓸까요?`)) return;
+      state.items = items.map(normalizeItem);
+      state.updatedAt = (parsed && parsed.updated_at) ? String(parsed.updated_at) : nowKstIso();
+      if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.rss_seen)) state.rssSeen = parsed.rss_seen.map(String);
+      persistState(true);
+      renderAll();
+      toast(`글 ${state.items.length}건을 가져왔어요`);
+    } catch (err) {
+      toast("JSON 파일을 읽지 못했어요: " + (err && err.message ? err.message : "형식 오류"));
+    }
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+function setNewPostStatus(val) {
+  newPostStatus = val === "pending" ? "pending" : "draft";
+  document.querySelectorAll("#newStatusRow .status-btn, #newStatusRow button").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.val === newPostStatus);
+  });
+}
+
+/* 이벤트 연결 */
+document.querySelectorAll(".nav-tab").forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+document.getElementById("filterChips").addEventListener("click", (e) => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  currentFilter = chip.dataset.filter || "all";
+  renderChips();
+  renderBoard();
+});
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-action]");
+  if (!el) return;
+  const action = el.dataset.action;
+  const id = el.dataset.id;
+  const post = id ? state.items.find((p) => p.id === id) : null;
+
+  if (action === "open-detail") {
+    if (post) openSheet(id);
+    return;
+  }
+  if (action === "copy-blog-title" && post) {
+    copyText(post.blog_title || post.title || "", "블로그 제목을 복사했어요");
+    return;
+  }
+  if (action === "copy-blog-body" && post) {
+    copyText(post.blog_body || "", "블로그 본문을 복사했어요");
+    return;
+  }
+  if (action === "copy-blog-tags" && post) {
+    copyText(post.blog_hashtags || "", "해시태그를 복사했어요");
+    return;
+  }
+  if (action === "copy-blog-all" && post) {
+    copyText(blogAllText(post), "제목·본문·해시태그를 모두 복사했어요");
+    return;
+  }
+  if (action === "set-blog-status" && post) {
+    const st = el.dataset.status;
+    if (BLOG_STATUS[st]) {
+      post.blog_status = st;
+      persistState(true);
+      renderAll();
+      if (openPostId === post.id) populateSheet();
+      toast("블로그 상태를 바꿨어요");
+    }
+    return;
+  }
+  if (action === "copy-link" && post) {
+    copyText(validLink(post.link), "링크를 복사했어요");
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && openPostId) {
+    closeSheet();
+    return;
+  }
+  if (e.key === "Enter" || e.key === " ") {
+    const card = e.target && e.target.closest ? e.target.closest('.post-card[data-action="open-detail"]') : null;
+    if (card) {
+      e.preventDefault();
+      openSheet(card.dataset.id);
+    }
+  }
+});
+
+document.getElementById("fThreads").addEventListener("input", (e) => {
+  const len = e.target.value.length;
+  const el = document.getElementById("fThreadsCount");
+  el.textContent = `${len} / 500자`;
+  el.classList.toggle("over", len > 500);
+});
+
+document.getElementById("fSched").addEventListener("change", (e) => {
+  if (e.target.value && newPostStatus === "draft") setNewPostStatus("pending");
+});
+
+document.querySelectorAll("#newStatusRow button").forEach((btn) => {
+  btn.addEventListener("click", () => setNewPostStatus(btn.dataset.val));
+});
+
+document.getElementById("btnSaveNew").addEventListener("click", () => {
+  const title = document.getElementById("fTitle").value.trim();
+  const link = document.getElementById("fLink").value.trim();
+  const schedVal = document.getElementById("fSched").value;
+  const threadsText = document.getElementById("fThreads").value.trim();
+  const blogTitle = document.getElementById("fBlogTitle").value.trim();
+  const blogBody = document.getElementById("fBlogBody").value.trim();
+  const tags = document.getElementById("fTags").value.trim();
+
+  if (!title) { toast("관리용 제목을 입력해 주세요"); document.getElementById("fTitle").focus(); return; }
+  if (!threadsText) { toast("스레드 본문을 입력해 주세요"); document.getElementById("fThreads").focus(); return; }
+  if (threadsText.length > 500) { toast("스레드 본문은 500자 이하로 줄여 주세요"); document.getElementById("fThreads").focus(); return; }
+  const schedIso = schedVal ? fromDatetimeLocalKst(schedVal) : "";
+  if (newPostStatus === "pending" && !schedIso) { toast("예약대기에는 예약 시각이 필요해요"); document.getElementById("fSched").focus(); return; }
+
+  const post = normalizeItem({
+    id: "custom-" + Date.now(),
+    title,
+    platform: "직접 등록",
+    price_note: "",
+    link,
+    image_url: "",
+    status: newPostStatus,
+    scheduled_at: schedIso,
+    text: threadsText,
+    blog_title: blogTitle || title,
+    blog_body: blogBody,
+    blog_hashtags: tags,
+    blog_status: "wait",
+    created_at: nowKstIso()
+  });
+  const savedStatus = newPostStatus;
+  state.items.unshift(post);
+  persistState(true);
+
+  ["fTitle", "fLink", "fSched", "fThreads", "fBlogTitle", "fBlogBody", "fTags"].forEach((id) => {
+    document.getElementById(id).value = "";
+  });
+  document.getElementById("fThreadsCount").textContent = "0 / 500자";
+  document.getElementById("fThreadsCount").classList.remove("over");
+  setNewPostStatus("draft");
+  toast(savedStatus === "pending" ? "예약대기 글로 저장했어요" : "초안으로 저장했어요");
+  currentFilter = "all";
+  switchTab("board");
+  renderAll();
+});
+
+document.getElementById("segThreads").addEventListener("click", () => showSheetPane("threads"));
+document.getElementById("segBlog").addEventListener("click", () => showSheetPane("blog"));
+document.getElementById("sheetClose").addEventListener("click", closeSheet);
+document.getElementById("sheetBackdrop").addEventListener("click", (e) => {
+  if (e.target.id === "sheetBackdrop") closeSheet();
+});
+
+document.querySelectorAll("#threadsStatusRow .status-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const post = currentPost();
+    if (!post || btn.disabled) return;
+    const newStatus = btn.dataset.val;
+    if (post.buffer_post_id && (newStatus === "draft" || newStatus === "pending")) {
+      toast("Buffer에 등록된 글은 초안·예약대기로 되돌릴 수 없어요");
+      return;
+    }
+    if (newStatus === "pending" && !post.scheduled_at) {
+      toast("예약대기를 하려면 예약 시각을 먼저 입력해 주세요");
+      document.getElementById("editSched").focus();
+      return;
+    }
+    post.status = newStatus;
+    persistState(true);
+    renderAll();
+    populateSheet();
+    toast("스레드 상태를 바꿨어요");
+  });
+});
+
+document.querySelectorAll("#blogStatusRow .status-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const post = currentPost();
+    if (!post) return;
+    post.blog_status = btn.dataset.val;
+    persistState(true);
+    renderAll();
+    populateSheet();
+    toast("블로그 상태를 바꿨어요");
+  });
+});
+
+document.getElementById("editSched").addEventListener("change", (e) => {
+  const post = currentPost();
+  if (!post) return;
+  if (post.buffer_post_id && (post.status === "scheduled" || post.status === "published")) return;
+  const val = e.target.value;
+  if (!val) {
+    post.scheduled_at = "";
+    if (post.status === "pending") post.status = "draft";
+    persistState(true);
+    renderAll();
+    populateSheet();
+    toast("예약 시각을 지웠어요 (초안으로 변경)");
+    return;
+  }
+  const iso = fromDatetimeLocalKst(val);
+  if (!iso) { toast("예약 시각 형식이 올바르지 않아요"); return; }
+  post.scheduled_at = iso;
+  if (post.status === "draft") post.status = "pending";
+  persistState(true);
+  renderAll();
+  populateSheet();
+  toast("예약 시각을 저장했어요 (예약대기)");
+});
+
+document.getElementById("btnCopyThreads").addEventListener("click", () => {
+  const post = currentPost();
+  if (post) copyText(post.text || "", "스레드 본문을 복사했어요");
+});
+document.getElementById("btnCopyBlogTitle").addEventListener("click", () => {
+  const post = currentPost();
+  if (post) copyText(post.blog_title || post.title || "", "블로그 제목을 복사했어요");
+});
+document.getElementById("btnCopyBlogBody").addEventListener("click", () => {
+  const post = currentPost();
+  if (post) copyText(post.blog_body || "", "블로그 본문을 복사했어요");
+});
+document.getElementById("btnCopyBlogTags").addEventListener("click", () => {
+  const post = currentPost();
+  if (post) copyText(post.blog_hashtags || "", "해시태그를 복사했어요");
+});
+document.getElementById("btnCopyBlogAll").addEventListener("click", () => {
+  const post = currentPost();
+  if (post) copyText(blogAllText(post), "제목·본문·해시태그를 모두 복사했어요");
+});
+
+document.getElementById("btnDeleteAsk").addEventListener("click", () => {
+  if (!openPostId) return;
+  document.getElementById("confirmBar").classList.remove("hidden");
+});
+document.getElementById("btnDeleteCancel").addEventListener("click", () => {
+  document.getElementById("confirmBar").classList.add("hidden");
+});
+document.getElementById("btnDeleteConfirm").addEventListener("click", () => {
+  if (!openPostId) return;
+  state.items = state.items.filter((p) => p.id !== openPostId);
+  persistState(true);
+  closeSheet();
+  renderAll();
+  toast("글을 삭제했어요");
+});
+
+/* 연동 설정 */
+(function initSetupInputs() {
+  const cfg = loadCfg();
+  document.getElementById("ghRepo").value = cfg.ownerRepo || DEFAULT_REPO;
+  document.getElementById("ghPat").value = cfg.pat || "";
+})();
+
+document.getElementById("btnSaveGh").addEventListener("click", () => {
+  const repo = document.getElementById("ghRepo").value.trim();
+  const pat = document.getElementById("ghPat").value.trim();
+  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+    toast("저장소는 owner/repo 형식으로 입력해 주세요");
+    document.getElementById("ghRepo").focus();
+    return;
+  }
+  if (!pat) {
+    toast("GitHub Fine-Grained PAT를 입력해 주세요");
+    document.getElementById("ghPat").focus();
+    return;
+  }
+  const cfg = loadCfg();
+  cfg.ownerRepo = repo;
+  cfg.pat = pat;
+  saveCfg(cfg);
+  toast("GitHub 연결을 저장했어요 (이 브라우저에만 저장)");
+  renderAll();
+});
+
+document.getElementById("btnClearGh").addEventListener("click", () => {
+  const cfg = loadCfg();
+  cfg.pat = "";
+  cfg.lastSyncAt = "";
+  cfg.lastSyncSha = "";
+  saveCfg(cfg);
+  document.getElementById("ghPat").value = "";
+  toast("GitHub 연결을 해제했어요");
+  renderAll();
+});
+
+document.getElementById("btnSyncGithub").addEventListener("click", syncQueueToGithub);
+document.getElementById("btnQuickSync").addEventListener("click", syncQueueToGithub);
+document.getElementById("btnPullGithub").addEventListener("click", pullQueueFromGithub);
+document.getElementById("btnExportJson").addEventListener("click", downloadJson);
+document.getElementById("btnImportJson").addEventListener("click", () => {
+  document.getElementById("importFile").click();
+});
+document.getElementById("importFile").addEventListener("change", (e) => {
+  const file = e.target.files && e.target.files[0];
+  handleImportFile(file);
+  e.target.value = "";
+});
+
+renderAll();
+</script>
+</body>
+</html>
