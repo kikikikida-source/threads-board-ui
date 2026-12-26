@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0E0F12" media="(prefers-color-scheme: dark)">
@@ -1554,7 +1555,7 @@ function thumbHtml(p, cls) {
   const src = remote || DEFAULT_IMAGES[p.id] || "";
   const initial = String(p.title || p.platform || "글").trim().slice(0, 1) || "글";
   if (src) {
-    return `<img class="${klass}" src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async" data-initial="${escapeHtml(initial)}" onerror="thumbFallback(this)">`;
+    return `<img class="${klass}" src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-initial="${escapeHtml(initial)}" onerror="thumbFallback(this)">`;
   }
   return `<div class="${klass} thumb-ph">${escapeHtml(initial)}</div>`;
 }
