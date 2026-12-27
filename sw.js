@@ -1,6 +1,6 @@
 /* threads-board-ui — minimal service worker (makes the page installable as a PWA). */
 /* CACHE_VERSION: bump whenever the UI changes so returning mobile/PWA users get the new look immediately. */
-const CACHE_VERSION = "threads-board-ui-v2026-12-27-1click";
+const CACHE_VERSION = "threads-board-ui-v2026-12-27-batch4";
 const CACHE_PREFIX = "threads-board-ui-";
 
 self.addEventListener("install", () => {
