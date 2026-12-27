@@ -1506,6 +1506,134 @@ textarea.tall { min-height: 170px; }
     transition-duration: .001ms !important;
   }
 }
+
+/* ─── Blog Studio (이미지 8장 보관 + 순서대로 원클릭 복사) ─── */
+.bs-wrap { margin-bottom: 24px; }
+.bs-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px; margin-bottom: 12px;
+}
+.bs-sub { font-size: 13px; color: var(--secondary); margin: 2px 0 0; }
+.bs-naver-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+  border-radius: 999px; background: #03C75A; color: #fff; font-size: 13px; font-weight: 700;
+  text-decoration: none; border: 0; cursor: pointer;
+  box-shadow: 0 2px 10px -2px rgba(3, 199, 90, .42);
+}
+.bs-filters {
+  display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px;
+  background: var(--fill); margin-bottom: 12px;
+}
+.bs-filter {
+  border: 0; background: transparent; color: var(--secondary); font-size: 13px; font-weight: 600;
+  padding: 6px 12px; border-radius: 9px; cursor: pointer;
+}
+.bs-filter.active {
+  background: var(--indicator-bg); color: var(--text); box-shadow: var(--indicator-shadow);
+}
+.bs-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 720px) { .bs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+.bs-card {
+  display: flex; gap: 12px; align-items: center; text-align: left; width: 100%;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+  padding: 12px; cursor: pointer; box-shadow: var(--card-shadow);
+  transition: transform .14s ease, box-shadow .18s ease, border-color .18s ease;
+  color: inherit; font: inherit;
+}
+.bs-card:hover { transform: translateY(-1px); box-shadow: var(--card-shadow-hover); }
+.bs-card.done { border-color: rgba(52, 199, 89, .38); }
+.bs-thumb {
+  width: 68px; height: 68px; border-radius: 13px; object-fit: cover; flex-shrink: 0;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.bs-info { flex: 1; min-width: 0; }
+.bs-meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--secondary); margin-bottom: 4px; flex-wrap: wrap; }
+.bs-cat {
+  display: inline-flex; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: var(--accent-soft); color: var(--accent-text);
+}
+.bs-cat.health { background: var(--green-soft); color: var(--green-ink); }
+.bs-cat.realty { background: var(--orange-soft); color: var(--orange-ink); }
+.bs-title {
+  margin: 0; font-size: 14px; font-weight: 700; line-height: 1.38; color: var(--text);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.bs-check {
+  width: 30px; height: 30px; border-radius: 999px; flex-shrink: 0;
+  border: 1.5px solid var(--separator); background: transparent; color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800;
+  cursor: pointer; padding: 0;
+}
+.bs-check.done { background: var(--green); border-color: var(--green); }
+.bs-divider {
+  margin: 22px 0 12px; font-size: 13px; font-weight: 700; color: var(--secondary);
+  display: flex; align-items: center; gap: 8px;
+}
+.bs-divider::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
+
+/* Sheet modal */
+.bs-backdrop {
+  position: fixed; inset: 0; background: var(--backdrop-bg); backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px); z-index: 1200; display: flex; align-items: flex-end;
+  justify-content: center; padding: 0;
+}
+@media (min-width: 720px) { .bs-backdrop { align-items: center; padding: 20px; } }
+.bs-backdrop.hidden { display: none; }
+.bs-sheet {
+  width: 100%; max-width: 760px; max-height: 92vh; display: flex; flex-direction: column;
+  background: var(--sheet-bg); backdrop-filter: blur(26px) saturate(1.6);
+  -webkit-backdrop-filter: blur(26px) saturate(1.6);
+  border-radius: 24px 24px 0 0; border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+@media (min-width: 720px) { .bs-sheet { border-radius: 24px; max-height: 88vh; } }
+.bs-sheet-head {
+  padding: 16px 18px 12px; border-bottom: 1px solid var(--hairline);
+  display: flex; flex-direction: column; gap: 10px; flex-shrink: 0;
+}
+.bs-sheet-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.bs-sheet-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--text); }
+.bs-close {
+  width: 32px; height: 32px; border-radius: 999px; border: 0; background: var(--fill);
+  color: var(--text); font-size: 18px; line-height: 1; cursor: pointer; flex-shrink: 0;
+}
+.bs-sheet-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.bs-prog { flex: 1; min-width: 120px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--secondary); }
+.bs-track { flex: 1; height: 7px; border-radius: 999px; background: var(--fill); overflow: hidden; }
+.bs-fill { height: 100%; width: 0%; background: var(--green); transition: width .2s ease; }
+.bs-sheet-body {
+  padding: 14px 16px calc(28px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 10px;
+}
+.bs-step {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px;
+}
+.bs-step.done { border-color: rgba(52, 199, 89, .45); }
+.bs-step-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.bs-step-label { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: var(--secondary); }
+.bs-num {
+  width: 22px; height: 22px; border-radius: 999px; background: var(--text); color: var(--bg);
+  font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+}
+.bs-step.done .bs-num { background: var(--green); color: #fff; }
+.bs-step-text {
+  white-space: pre-wrap; font-size: 14px; line-height: 1.55; color: var(--text);
+  background: var(--surface-2); border-radius: 11px; padding: 10px 12px;
+}
+.bs-step-text.title { font-size: 15px; font-weight: 700; }
+.bs-step-img {
+  display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  background: var(--surface-2); border-radius: 11px; padding: 10px;
+}
+.bs-step-img img {
+  width: 128px; max-height: 164px; object-fit: contain; border-radius: 9px;
+  background: #fff; border: 1px solid var(--border);
+}
+.bs-step-img-meta { flex: 1; min-width: 160px; font-size: 12.5px; color: var(--secondary); line-height: 1.45; }
+.bs-step-img-meta strong { display: block; color: var(--text); font-size: 13.5px; margin-bottom: 2px; }
+
 </style>
 </head>
 <body>
@@ -1645,12 +1773,46 @@ textarea.tall { min-height: 170px; }
   </section>
 
   <section id="tab-blog" class="hidden" role="tabpanel">
-    <div class="section-head">
-      <h2 class="section-title">네이버 블로그 반자동</h2>
-      <p class="section-desc">제목·본문·해시태그를 원클릭으로 복사해 네이버 블로그에 붙여넣으세요. 대가성 문구가 본문에 포함되어 있어요.</p>
+    <div class="bs-wrap" id="blogStudioWrap">
+      <div class="bs-head">
+        <div>
+          <h2 class="section-title">블로그 원고 · 이미지 보관함</h2>
+          <p class="bs-sub" id="bsSummary">피클이 만든 글과 이미지 8장을 순서대로 원클릭 복사하세요.</p>
+        </div>
+        <a class="bs-naver-btn" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener">네이버 글쓰기 열기</a>
+      </div>
+      <div class="bs-filters" role="tablist" aria-label="블로그 보관함 필터">
+        <button type="button" class="bs-filter active" data-bs-filter="all">전체</button>
+        <button type="button" class="bs-filter" data-bs-filter="wait">대기</button>
+        <button type="button" class="bs-filter" data-bs-filter="done">발행 완료</button>
+      </div>
+      <div class="bs-grid" id="bsGrid"><div class="empty">보관함을 불러오는 중이에요…</div></div>
     </div>
+
+    <div class="bs-divider">기존 핫딜·스레드 연동 글</div>
     <div class="blog-list" id="blogList"></div>
   </section>
+
+  <div class="bs-backdrop hidden" id="bsBackdrop" role="dialog" aria-modal="true" aria-label="블로그 순서대로 복사">
+    <div class="bs-sheet" id="bsSheet">
+      <div class="bs-sheet-head">
+        <div class="bs-sheet-top">
+          <h3 class="bs-sheet-title" id="bsSheetTitle">제목</h3>
+          <button type="button" class="bs-close" id="bsCloseBtn" aria-label="닫기">×</button>
+        </div>
+        <div class="bs-sheet-bar">
+          <div class="bs-prog">
+            <span id="bsProgText">완료 0 / 0</span>
+            <div class="bs-track"><div class="bs-fill" id="bsProgFill"></div></div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="bsResetStepBtn">체크 초기화</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="bsToggleDoneBtn">발행 완료 표시</button>
+          <a class="bs-naver-btn" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener">글쓰기 열기</a>
+        </div>
+      </div>
+      <div class="bs-sheet-body" id="bsSheetBody"></div>
+    </div>
+  </div>
 
   <section id="tab-setup" class="hidden" role="tabpanel">
     <div class="card">
@@ -3257,6 +3419,260 @@ autoPullIfStale();
     setTimeout(() => list.classList.remove("stagger"), 560);
   } catch (e) {}
 })();
+
+/* ─── Blog Studio (blog-archive.json + 이미지 8장 순서대로 원클릭 복사) ─── */
+(function initBlogStudio() {
+  const DONE_KEY = "tb_blog_archive_done_v1";
+  let archivePosts = [];
+  let bsFilter = "all";
+  let bsDone = {};
+  let activePost = null;
+  let stepDone = new Set();
+
+  try { bsDone = JSON.parse(localStorage.getItem(DONE_KEY) || "{}") || {}; } catch (e) { bsDone = {}; }
+  const saveDone = () => { try { localStorage.setItem(DONE_KEY, JSON.stringify(bsDone)); } catch (e) {} };
+
+  const catCls = (cat) => cat === "건강" ? "health" : cat === "부동산" ? "realty" : "";
+
+  function parseArchivePost(raw) {
+    const lines = String(raw || "").replace(/\r\n/g, "\n").split("\n");
+    let title = "", start = 0;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].trim()) { title = lines[i].trim(); start = i + 1; break; }
+    }
+    const re = /^\s*(?:\[\[IMG:(\d{1,2})\]\]|이미지\s*(\d{1,2})\s*삽입(?:\s*\(([^)]*)\))?)\s*$/;
+    const steps = [];
+    const tags = [];
+    let buf = [];
+    const flush = () => {
+      const t = buf.join("\n").trim();
+      if (t) steps.push({ kind: "text", value: t });
+      buf = [];
+    };
+    for (const line of lines.slice(start)) {
+      const st = line.trim();
+      if (st.startsWith("#") && st.split(/\s+/).every((tok) => tok.startsWith("#"))) {
+        flush();
+        tags.push(...st.split(/\s+/).filter(Boolean));
+        continue;
+      }
+      const m = line.match(re);
+      if (m) {
+        flush();
+        steps.push({ kind: "image", index: parseInt(m[1] || m[2], 10), note: m[3] || "" });
+      } else {
+        buf.push(line);
+      }
+    }
+    flush();
+    return { title, steps, tags };
+  }
+
+  function renderBsGrid() {
+    const grid = document.getElementById("bsGrid");
+    const summary = document.getElementById("bsSummary");
+    if (!grid) return;
+    const total = archivePosts.length;
+    const doneCount = archivePosts.filter((p) => !!bsDone[p.slug]).length;
+    const imgTotal = archivePosts.reduce((s, p) => s + ((p.images || []).length), 0);
+    if (summary) summary.textContent = `준비된 글 ${total}편 · 이미지 ${imgTotal}장 · 대기 ${total - doneCount}편 · 완료 ${doneCount}편`;
+
+    const shown = archivePosts.filter((p) => {
+      const d = !!bsDone[p.slug];
+      if (bsFilter === "wait") return !d;
+      if (bsFilter === "done") return d;
+      return true;
+    });
+    if (!shown.length) {
+      grid.innerHTML = `<div class="empty">${bsFilter === "done" ? "아직 발행 완료로 체크한 글이 없어요." : "표시할 글이 없어요."}</div>`;
+      return;
+    }
+    grid.innerHTML = shown.map((p) => {
+      const done = !!bsDone[p.slug];
+      return `
+        <div class="bs-card ${done ? "done" : ""}" data-bs-open="${escapeHtml(p.slug)}" role="button" tabindex="0">
+          <img class="bs-thumb" src="${escapeHtml(p.thumb || (p.images && p.images[0]) || "")}" alt="" loading="lazy">
+          <div class="bs-info">
+            <div class="bs-meta">
+              <span class="bs-cat ${catCls(p.category)}">${escapeHtml(p.category || "정보")}</span>
+              <span>${escapeHtml(p.date || "")}</span>
+              <span>· 이미지 ${(p.images || []).length}장</span>
+            </div>
+            <h3 class="bs-title">${escapeHtml(p.title)}</h3>
+          </div>
+          <button type="button" class="bs-check ${done ? "done" : ""}" data-bs-toggle="${escapeHtml(p.slug)}" aria-label="${done ? "발행 대기 되돌리기" : "발행 완료 체크"}">${done ? "✓" : ""}</button>
+        </div>`;
+    }).join("");
+  }
+
+  function updateBsProgress(total) {
+    const pt = document.getElementById("bsProgText");
+    const pf = document.getElementById("bsProgFill");
+    if (pt) pt.textContent = `완료 ${stepDone.size} / ${total}`;
+    if (pf) pf.style.width = total ? `${Math.round((stepDone.size / total) * 100)}%` : "0%";
+  }
+
+  function markStepDone(idx, total) {
+    stepDone.add(idx);
+    const el = document.querySelector(`.bs-step[data-bs-step="${idx}"]`);
+    if (el) el.classList.add("done");
+    updateBsProgress(total);
+  }
+
+  async function copyImageUrl(url, label, idx, total) {
+    try {
+      const res = await fetch(url);
+      const rawBlob = await res.blob();
+      const bmp = await createImageBitmap(rawBlob);
+      const c = document.createElement("canvas");
+      c.width = bmp.width; c.height = bmp.height;
+      c.getContext("2d").drawImage(bmp, 0, 0);
+      const pngBlob = await new Promise((resolve, reject) => c.toBlob((b) => b ? resolve(b) : reject(new Error("blob")), "image/png"));
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+      markStepDone(idx, total);
+      toast(`${label} 복사 완료! 에디터에 Ctrl+V`);
+    } catch (e) {
+      const a = document.createElement("a");
+      a.href = url; a.download = url.split("/").pop() || "blog-image.jpg"; a.click();
+      markStepDone(idx, total);
+      toast("브라우저 제한으로 대신 저장했어요! 에디터에 끌어다 놓으세요");
+    }
+  }
+
+  function openBsSheet(slug) {
+    const post = archivePosts.find((p) => p.slug === slug);
+    if (!post) return;
+    activePost = post;
+    stepDone = new Set();
+    const { title, steps, tags } = parseArchivePost(post.raw);
+    const items = [];
+    if (title) items.push({ kind: "title", value: title });
+    items.push(...steps);
+    if (tags.length) items.push({ kind: "tags", value: tags.join(" "), count: tags.length });
+
+    document.getElementById("bsSheetTitle").textContent = post.title;
+    const toggleBtn = document.getElementById("bsToggleDoneBtn");
+    toggleBtn.textContent = bsDone[post.slug] ? "발행 완료 해제" : "발행 완료 표시";
+
+    const body = document.getElementById("bsSheetBody");
+    body.innerHTML = items.map((it, i) => {
+      if (it.kind === "image") {
+        const src = (post.images || [])[it.index - 1] || "";
+        return `
+          <div class="bs-step" data-bs-step="${i}">
+            <div class="bs-step-head">
+              <div class="bs-step-label"><span class="bs-num">${i + 1}</span><span>이미지 ${it.index}</span></div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-primary btn-sm" data-bs-copy-img="${escapeHtml(src)}" data-bs-img-label="이미지 ${it.index}" data-bs-idx="${i}">이미지 복사</button>
+                <a class="btn btn-secondary btn-sm" href="${escapeHtml(src)}" download="${escapeHtml(post.slug)}-${String(it.index).padStart(2, "0")}.jpg">저장</a>
+              </div>
+            </div>
+            <div class="bs-step-img">
+              ${src ? `<img src="${escapeHtml(src)}" alt="이미지 ${it.index}" loading="lazy">` : ""}
+              <div class="bs-step-img-meta">
+                <strong>이미지 ${it.index}번</strong>
+                ${it.note ? `${escapeHtml(it.note)}<br>` : ""}복사 버튼 누른 뒤 네이버 에디터에 Ctrl+V 하세요.
+              </div>
+            </div>
+          </div>`;
+      }
+      const label = it.kind === "title" ? "제목" : it.kind === "tags" ? `해시태그 (${it.count}개)` : "본문 단락";
+      return `
+        <div class="bs-step" data-bs-step="${i}">
+          <div class="bs-step-head">
+            <div class="bs-step-label"><span class="bs-num">${i + 1}</span><span>${escapeHtml(label)}</span></div>
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-copy-idx="${i}">복사</button>
+          </div>
+          <div class="bs-step-text ${it.kind === "title" ? "title" : ""}">${escapeHtml(it.value)}</div>
+        </div>`;
+    }).join("");
+
+    body._items = items;
+    updateBsProgress(items.length);
+    document.getElementById("bsBackdrop").classList.remove("hidden");
+  }
+
+  function closeBsSheet() {
+    document.getElementById("bsBackdrop").classList.add("hidden");
+  }
+
+  document.addEventListener("click", (e) => {
+    const fBtn = e.target.closest("[data-bs-filter]");
+    if (fBtn) {
+      bsFilter = fBtn.dataset.bsFilter;
+      document.querySelectorAll("[data-bs-filter]").forEach((b) => b.classList.toggle("active", b === fBtn));
+      renderBsGrid();
+      return;
+    }
+    const tog = e.target.closest("[data-bs-toggle]");
+    if (tog) {
+      e.stopPropagation();
+      const slug = tog.dataset.bsToggle;
+      bsDone[slug] = !bsDone[slug];
+      saveDone();
+      renderBsGrid();
+      toast(bsDone[slug] ? "발행 완료로 체크했어요" : "대기 상태로 되돌렸어요");
+      return;
+    }
+    const openEl = e.target.closest("[data-bs-open]");
+    if (openEl) {
+      openBsSheet(openEl.dataset.bsOpen);
+      return;
+    }
+    const cpImg = e.target.closest("[data-bs-copy-img]");
+    if (cpImg) {
+      const body = document.getElementById("bsSheetBody");
+      const total = (body._items || []).length;
+      copyImageUrl(cpImg.dataset.bsCopyImg, cpImg.dataset.bsImgLabel, parseInt(cpImg.dataset.bsIdx, 10), total);
+      return;
+    }
+    const cpTxt = e.target.closest("[data-bs-copy-idx]");
+    if (cpTxt) {
+      const body = document.getElementById("bsSheetBody");
+      const items = body._items || [];
+      const idx = parseInt(cpTxt.dataset.bsCopyIdx, 10);
+      const it = items[idx];
+      if (it) {
+        copyText(it.value, "복사 완료! 네이버 에디터에 Ctrl+V");
+        markStepDone(idx, items.length);
+      }
+    }
+  });
+
+  const closeBtn = document.getElementById("bsCloseBtn");
+  if (closeBtn) closeBtn.onclick = closeBsSheet;
+  const backdrop = document.getElementById("bsBackdrop");
+  if (backdrop) backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeBsSheet(); });
+  const resetBtn = document.getElementById("bsResetStepBtn");
+  if (resetBtn) resetBtn.onclick = () => {
+    stepDone.clear();
+    document.querySelectorAll(".bs-step.done").forEach((el) => el.classList.remove("done"));
+    const body = document.getElementById("bsSheetBody");
+    updateBsProgress((body._items || []).length);
+    toast("체크를 초기화했어요");
+  };
+  const toggleDoneBtn = document.getElementById("bsToggleDoneBtn");
+  if (toggleDoneBtn) toggleDoneBtn.onclick = () => {
+    if (!activePost) return;
+    bsDone[activePost.slug] = !bsDone[activePost.slug];
+    saveDone();
+    toggleDoneBtn.textContent = bsDone[activePost.slug] ? "발행 완료 해제" : "발행 완료 표시";
+    renderBsGrid();
+    toast(bsDone[activePost.slug] ? "발행 완료로 체크했어요" : "대기 상태로 되돌렸어요");
+  };
+
+  fetch("blog-archive.json?t=" + Date.now())
+    .then((r) => r.json())
+    .then((data) => {
+      archivePosts = Array.isArray(data.posts) ? data.posts : [];
+      renderBsGrid();
+    })
+    .catch(() => {
+      const grid = document.getElementById("bsGrid");
+      if (grid) grid.innerHTML = `<div class="empty">보관함 데이터를 아직 불러오지 못했어요.</div>`;
+    });
+})();
+
 </script>
 </body>
 </html>
