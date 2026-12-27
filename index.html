@@ -1805,9 +1805,11 @@ textarea.tall { min-height: 170px; }
             <span id="bsProgText">완료 0 / 0</span>
             <div class="bs-track"><div class="bs-fill" id="bsProgFill"></div></div>
           </div>
+          <button type="button" class="btn btn-primary btn-sm" id="bsCopyAllBtn">전체 한 번에 복사</button>
+          <button type="button" class="bs-naver-btn" id="bsAutoNaverBtn">네이버 자동 입력</button>
           <button type="button" class="btn btn-secondary btn-sm" id="bsResetStepBtn">체크 초기화</button>
           <button type="button" class="btn btn-secondary btn-sm" id="bsToggleDoneBtn">발행 완료 표시</button>
-          <a class="bs-naver-btn" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener">글쓰기 열기</a>
+          <a class="btn btn-secondary btn-sm" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener">글쓰기 열기</a>
         </div>
       </div>
       <div class="bs-sheet-body" id="bsSheetBody"></div>
@@ -3659,6 +3661,112 @@ autoPullIfStale();
     toggleDoneBtn.textContent = bsDone[activePost.slug] ? "발행 완료 해제" : "발행 완료 표시";
     renderBsGrid();
     toast(bsDone[activePost.slug] ? "발행 완료로 체크했어요" : "대기 상태로 되돌렸어요");
+  };
+
+  const BASE_URL = "https://kikikikida-source.github.io/threads-board-ui/";
+  const absUrl = (u) => {
+    if (!u) return "";
+    if (/^https?:\/\//i.test(u)) return u;
+    return BASE_URL + String(u).replace(/^\.\//, "").replace(/^\//, "");
+  };
+
+  let extReady = document.documentElement.dataset.tbNaverExt === "1";
+  window.addEventListener("message", (ev) => {
+    if (ev.source !== window || !ev.data || typeof ev.data !== "object") return;
+    if (ev.data.type === "TB_NAVER_EXT_READY") {
+      extReady = true;
+    } else if (ev.data.type === "TB_NAVER_AUTO_DRAFT_RESULT") {
+      if (ev.data.ok) {
+        toast(`네이버 글쓰기 창을 열었어요! (${ev.data.imgCount || 0}장 포함 자동 입력 시작)`);
+      } else {
+        toast("자동 입력 준비 실패: " + (ev.data.error || "알 수 없는 오류"));
+      }
+    }
+  });
+  setTimeout(() => window.postMessage({ type: "TB_NAVER_EXT_PING" }, "*"), 300);
+
+  const copyAllBtn = document.getElementById("bsCopyAllBtn");
+  if (copyAllBtn) copyAllBtn.onclick = async () => {
+    if (!activePost) return;
+    const body = document.getElementById("bsSheetBody");
+    const items = body._items || [];
+    if (!items.length) return;
+
+    const htmlParts = [];
+    const textParts = [];
+    items.forEach((it) => {
+      if (it.kind === "title") {
+        htmlParts.push(`<h1>${escapeHtml(it.value)}</h1>`);
+        textParts.push(it.value);
+      } else if (it.kind === "image") {
+        const src = absUrl((activePost.images || [])[it.index - 1] || "");
+        if (src) {
+          htmlParts.push(`<p><img src="${escapeHtml(src)}" alt="이미지 ${it.index}" style="max-width:100%;height:auto;"></p>`);
+        }
+        textParts.push(`[이미지 ${it.index}]`);
+      } else if (it.kind === "tags") {
+        htmlParts.push(`<p>${escapeHtml(it.value)}</p>`);
+        textParts.push(it.value);
+      } else {
+        const paras = String(it.value || "").split(/\n\n+/);
+        paras.forEach((p) => {
+          htmlParts.push(`<p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`);
+        });
+        textParts.push(it.value);
+      }
+    });
+
+    const fullHtml = htmlParts.join("\n");
+    const fullText = textParts.join("\n\n");
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([fullHtml], { type: "text/html" }),
+          "text/plain": new Blob([fullText], { type: "text/plain" })
+        })
+      ]);
+      items.forEach((_, i) => markStepDone(i, items.length));
+      toast("제목+본문+이미지 링크 통째로 복사! 에디터에 Ctrl+V 해 보세요");
+    } catch (e) {
+      copyText(fullText, "텍스트 전체 복사 완료! (이미지는 개별 복사 권장)");
+    }
+  };
+
+  const autoNaverBtn = document.getElementById("bsAutoNaverBtn");
+  if (autoNaverBtn) autoNaverBtn.onclick = () => {
+    if (!activePost) return;
+    const body = document.getElementById("bsSheetBody");
+    const items = body._items || [];
+    if (!items.length) return;
+
+    const isInstalled = extReady || document.documentElement.dataset.tbNaverExt === "1";
+    if (!isInstalled) {
+      toast("크롬 확장프로그램이 아직 안 깔려 있어요! ZIP 설치 후 새로고침해 주세요");
+      return;
+    }
+
+    const payloadItems = items.map((it) => {
+      if (it.kind === "image") {
+        const rel = (activePost.images || [])[it.index - 1] || "";
+        return {
+          kind: "image",
+          index: it.index,
+          url: absUrl(rel),
+          fileName: `${activePost.slug}-${String(it.index).padStart(2, "0")}.jpg`
+        };
+      }
+      return { kind: it.kind, value: it.value };
+    });
+
+    toast("이미지 8장 준비 후 네이버 글쓰기 창을 여는 중...");
+    window.postMessage({
+      type: "TB_NAVER_AUTO_DRAFT",
+      post: {
+        slug: activePost.slug,
+        title: activePost.title,
+        items: payloadItems
+      }
+    }, "*");
   };
 
   fetch("blog-archive.json?t=" + Date.now())
